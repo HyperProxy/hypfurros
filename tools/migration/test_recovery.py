@@ -68,11 +68,11 @@ class RecoveryTests(unittest.TestCase):
                                                                  ([stream], [], [])]), \
                 patch.object(migrate.time, "monotonic", side_effect=[1.0, 76.0, 77.0, 77.1]), \
                 patch("builtins.print") as output:
-            self.assertEqual(list(migrate.output_chunks(stream, True, action="Сборка модулей ядра")),
+            self.assertEqual(list(migrate.output_chunks(stream, True, action="Building kernel modules")),
                              [b"post-transaction\n"])
         output.assert_called_once()
-        self.assertIn("Сборка модулей ядра · 1:15", output.call_args.args[0])
-        self.assertNotIn("ещё не началась", output.call_args.args[0])
+        self.assertIn("Building kernel modules · 1:15", output.call_args.args[0])
+        self.assertNotIn("has not started", output.call_args.args[0])
 
     def test_interruption_after_packages_does_not_repeat_application(self):
         packages = {key: ver for key, (_, ver) in CORE_PLAN.items()}

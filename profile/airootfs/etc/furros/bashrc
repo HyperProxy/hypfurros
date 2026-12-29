@@ -6,9 +6,9 @@ PS1='\[\e[38;2;127;240;240m\]🐾 \u\[\e[0m\]@\[\e[38;2;226;58;68m\]\h\[\e[0m\] 
 alias ls='ls --color=auto'
 alias ll='ls -lah --color=auto'
 alias grep='grep --color=auto'
-alias bark='echo "Гав! 🐶"'
+alias bark='echo "Woof! 🐶"'
 alias woof='bark'
-alias pet='echo "*виляет хвостом* 💖"'
+alias pet='echo "*wags tail* 💖"'
 alias treat='furros-update'
 
 # pacman and yay ask questions newcomers can't read ([Y/n], [y/N], a number, an invisible password):

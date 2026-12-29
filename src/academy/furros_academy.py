@@ -42,8 +42,8 @@ def detect_desktop():
 
 def terminal_cmd(cmd):
     """Open a terminal with the command typed in but not executed (the user presses Enter)."""
-    script = (f"printf '\\e[38;2;255;140;190m🐾 Лапа вставила команду. Нажми Enter, чтобы выполнить, "
-              f"или Ctrl+C, чтобы отменить.\\e[0m\\n'; "
+    script = (f"printf '\\e[38;2;255;140;190m🐾 Lapa typed in the command. Press Enter to run it "
+              f"or Ctrl+C to cancel.\\e[0m\\n'; "
               f"read -e -i {shlex_quote(cmd)} -p '$ ' c && eval \"$c\"; exec bash")
     for term, args in [("konsole", ["-e", "bash", "-c", script]), ("kitty", ["bash", "-c", script]),
                        ("alacritty", ["-e", "bash", "-c", script]), ("foot", ["bash", "-c", script]),
@@ -207,7 +207,7 @@ def main():
     s.setAttribute(QWebEngineSettings.JavascriptCanAccessClipboard, False)
 
     win = QMainWindow()
-    win.setWindowTitle("Школа Лапы · FurrOS")
+    win.setWindowTitle("Lapa's School · FurrOS")
     win.setWindowIcon(QIcon(str(SHARE / "furros-logo.png")))
     fit_screen(win, 1280, 860)
     view = QWebEngineView()

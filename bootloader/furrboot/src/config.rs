@@ -11,12 +11,12 @@
 //! options  root=UUID=... rw quiet splash
 //! sort-key 10
 //! furrboot-kind      main            # main | kernel | safe | snapshot
-//! furrboot-subtitle  ядро CachyOS · KDE Plasma
-//! furrboot-when      для игр и рабочего стола
+//! furrboot-subtitle  CachyOS kernel · KDE Plasma
+//! furrboot-when      for games and desktop use
 //! furrboot-date      2026-11-10 21:40   # snapshots, local time
 //! furrboot-tag       update             # update | install | important
 //! furrboot-kernel    linux-cachyos
-//! furrboot-type      автоматический (snap-pac)
+//! furrboot-type      automatic (snap-pac)
 //! ```
 
 use crate::chainload::{self, Selection, Target, Volume};

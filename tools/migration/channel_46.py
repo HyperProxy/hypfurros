@@ -64,7 +64,7 @@ def release(text):
 
 def preview_tag():
     tag = Path(__file__).with_name("preview-tag").read_text(encoding="ascii").strip()
-    require(re.fullmatch(r"v1\.0-beta\.4\.6-rc[1-9][0-9]{0,3}", tag), "Неверный тег канала 4.6.")
+    require(re.fullmatch(r"v1\.0-beta\.4\.6-rc[1-9][0-9]{0,3}", tag), "Invalid 4.6 channel tag.")
     return tag
 
 
@@ -88,10 +88,10 @@ def ordinary(path):
 
 
 def existing(path):
-    require(not path.is_symlink(), f"Вместо файла обнаружена ссылка {path}.")
+    require(not path.is_symlink(), f"Found a link instead of a file: {path}.")
     if not path.exists():
         return None
-    require(ordinary(path) and path.stat().st_size < 65536, f"Нестандартный файл {path}.")
+    require(ordinary(path) and path.stat().st_size < 65536, f"Nonstandard file {path}.")
     return path.read_bytes()
 
 
@@ -124,7 +124,7 @@ def early_native(fields):
 
 
 def validate_arch(raw, servers, policy):
-    require(POLICY.issubset(policy), "Нужны обязательные доверенные подписи пакетов и базы FurrOS.")
+    require(POLICY.issubset(policy), "Trusted signatures are required for FurrOS packages and the database.")
     # R4 upgrades performed with the previous launcher can retain the exact
     # stock 4.3/4.3.2 mirrorlist. Allow only the original order and contents.
     for shipped in stock_early_lists():
@@ -137,31 +137,31 @@ def validate_arch(raw, servers, policy):
               if line.strip() and not line.lstrip().startswith("#")]
     known = servers == [OLD_42_SOURCE] or bool(servers and set(servers) <= allowed)
     require(known and actual == ["Server = " + s for s in servers],
-            "Нестандартные источники FurrOS. Список зеркал оставлен без изменений.")
+            "Nonstandard FurrOS sources. The mirror list was left unchanged.")
     require(not set(servers).intersection(urls("arch")) or set(servers) <= set(urls("arch")),
-            "В одном списке смешаны разные версии FurrOS. Проверьте конфигурацию pacman.")
+            "One list mixes different FurrOS versions. Check the pacman configuration.")
 
 
 def installed(base):
     fields = release(OS_RELEASE.read_text())
     require(fields.get("ID") == "furros" and base in fields.get("ID_LIKE", "").split(),
-            "Для этого перехода нужна установленная FurrOS правильной основы.")
+            "This migration needs an installed FurrOS with the correct base.")
     marker = BRAND.read_text().strip() if ordinary(BRAND) else None
     if base == "arch":
         require(marker == fields.get("VERSION_ID") and (marker in ARCH_SOURCES or early_native(fields)),
-                "Не совпадают версии FurrOS Arch. Проверьте os-release и build-version.")
+                "The FurrOS Arch versions do not match. Check os-release and build-version.")
         return marker
     require(fields.get("VERSION_ID") == "26.04" and fields.get("VERSION_CODENAME") == "resolute",
-            "Для этого перехода требуется Ubuntu 26.04 LTS в составе FurrOS.")
+            "This migration requires FurrOS based on Ubuntu 26.04 LTS.")
     if marker:
         require(marker in ("1.0-beta.4.5", TARGET) and fields.get("FURROS_VERSION", marker) == marker,
-                "Неизвестная версия FurrOS Ubuntu. Откат не выполняется.")
+                "Unknown FurrOS Ubuntu version. Downgrading is not performed.")
         return marker
     # The first 4.5 Ubuntu image did not include build-version.
     versions = lines("/usr/bin/dpkg-query", "-W", "-f=${db:Status-Status} ${Version}", "furros-branding")
     require(fields.get("VERSION") == "Ubuntu" and len(versions) == 1
             and re.fullmatch(r"installed 1\.0\.2026121[6-8]\d{4}", versions[0]),
-            "Не удалось подтвердить установленную FurrOS Ubuntu 4.5.")
+            "Could not confirm an installed FurrOS Ubuntu 4.5.")
     return "1.0-beta.4.5"
 
 
@@ -171,7 +171,7 @@ def validate_signer(status, signer=SIGNER):
     valid = [row for row in records if len(row) >= 11 and row[1] == "VALIDSIG"]
     require(not any(len(row) > 1 and row[1] in bad for row in records)
             and len(valid) == 1 and (valid[0][2] == signer or valid[0][-1] == signer),
-            "Подпись репозитория не соответствует ключу FurrOS.")
+            "The repository signature does not match the FurrOS key.")
 
 
 def fetch(url, path, *, limit=4194304):
@@ -183,7 +183,7 @@ def fetch(url, path, *, limit=4194304):
 
 
 def verify(key, args):
-    require(ordinary(key), f"Нет доверенного ключа {key}.")
+    require(ordinary(key), f"Trusted key {key} is missing.")
     status = subprocess.check_output(["/usr/bin/gpgv", "--status-fd", "1", "--keyring", str(key),
                                       *map(str, args)], text=True, timeout=20)
     validate_signer(status)
@@ -198,7 +198,7 @@ def apt_at_least(version, floor):
 def verify_apt_index(metadata, packages):
     fields = dict(line.split(": ", 1) for line in metadata.splitlines() if ": " in line and not line.startswith(" "))
     require(fields.get("Codename") == "resolute" and fields.get("Origin") == "FurrOS"
-            and fields.get("Version") == TARGET, "На зеркале отсутствует выпуск FurrOS Ubuntu 4.6.")
+            and fields.get("Version") == TARGET, "The FurrOS Ubuntu 4.6 release is missing from the mirror.")
     sha256 = metadata.partition("\nSHA256:\n")[2]
     entries = []
     for line in sha256.splitlines():
@@ -206,19 +206,19 @@ def verify_apt_index(metadata, packages):
             break
         entries.append(line.split())
     require([hashlib.sha256(packages).hexdigest(), str(len(packages)), "Packages"] in entries,
-            "Список пакетов Ubuntu не совпадает с подписанным индексом.")
+            "The Ubuntu package list does not match the signed index.")
     stanzas = [dict(line.split(": ", 1) for line in section.splitlines()
                     if ": " in line and not line.startswith(" "))
                for section in packages.decode().split("\n\n")]
     branding = [s for s in stanzas if s.get("Package") == "furros-branding"]
     require(len(branding) == 1 and branding[0].get("Architecture") == "amd64"
             and apt_at_least(branding[0].get("Version", ""), "1.0.202612190000"),
-            "Нет пакета оформления и центра управления 4.6.")
+            "The 4.6 branding and Control Center package is missing.")
     return branding[0]["Version"]
 
 
 def verify_arch_index(desc, url, work):
-    message = "На зеркале нет подписанного пакета furros-branding для 4.6."
+    message = "The mirror has no signed furros-branding package for 4.6."
     fields = {}
     for section in desc.strip().split("\n\n"):
         key, _, value = section.partition("\n")
@@ -255,7 +255,7 @@ def verify_repository(base, url, work):
                                        text=True, timeout=15)
         version = verify_arch_index(desc, url, work)
         rows = lines("/usr/bin/pacman", "-Q", "furros-branding")
-        require(len(rows) == 1 and rows[0].startswith("furros-branding "), "Проверьте пакет furros-branding.")
+        require(len(rows) == 1 and rows[0].startswith("furros-branding "), "Check the furros-branding package.")
         current = rows[0].split(" ", 1)[1]
         compatible = lines("/usr/bin/vercmp", version, current) in (["0"], ["1"])
     else:
@@ -266,7 +266,7 @@ def verify_repository(base, url, work):
         version = verify_apt_index(plain.read_text(), packages.read_bytes())
         current, = lines("/usr/bin/dpkg-query", "-W", "-f=${Version}", "furros-branding")
         compatible = apt_at_least(version, current)
-    require(compatible, f"Установленная версия furros-branding {current} новее {version}. Откат не выполняется.")
+    require(compatible, f"Installed furros-branding version {current} is newer than {version}. Downgrading is not performed.")
     return version
 
 
@@ -298,15 +298,15 @@ def reachable(base, servers=(), *, boot_fix=False):
                 version = verify_repository(base, url, Path(tmp))
                 if boot_fix:
                     require(lines("/usr/bin/vercmp", version, BOOT_BRANDING) in (["0"], ["1"]),
-                            "Пакет с исправлением загрузочного автомонтирования ещё не опубликован на этом зеркале.")
+                            "The package that fixes boot automounting has not been published on this mirror yet.")
             return url
         except (RuntimeError, OSError, subprocess.SubprocessError, UnicodeError) as error:
             print(f"{url} · {error}", file=sys.stderr)
-    raise RuntimeError("Ни один официальный источник не подтвердил 4.6. Настройки не изменены.")
+    raise RuntimeError("No official source confirmed 4.6. Settings were not changed.")
 
 
 def atomic(path, before, after):
-    require(existing(path) == before, f"Файл {path} изменился во время проверки.")
+    require(existing(path) == before, f"File {path} changed during the check.")
     if before == after:
         return
     if after is None:
@@ -319,7 +319,7 @@ def atomic(path, before, after):
             staged.chmod(0o644)
             file.flush()
             os.fsync(file.fileno())
-        require(existing(path) == before, f"Файл {path} изменился во время проверки.")
+        require(existing(path) == before, f"File {path} changed during the check.")
         os.replace(staged, path)
 
 
@@ -424,31 +424,31 @@ def apply_arch_mirror_repair(plan):
     for path, before, after in plan:
         backup = path.with_name(path.name + ".before-46")
         saved = existing(backup)
-        require(saved is None or saved == before, f"Сохранённая копия отличается. Проверьте {backup}.")
+        require(saved is None or saved == before, f"The saved copy is different. Check {backup}.")
         if saved is None and before is not None:
             atomic(backup, None, before)
         atomic(path, before, after)
-        print(f"Обновлены зеркала · {path}", flush=True)
+        print(f"Mirrors updated · {path}", flush=True)
 
 
 def sources(base):
     if base == "arch":
-        require(not (SYNC.parent / "db.lck").exists(), "Дождитесь завершения pacman.")
+        require(not (SYNC.parent / "db.lck").exists(), "Wait for pacman to finish.")
         original = existing(ARCH_LIST)
-        require(original, "Нет штатного списка зеркал FurrOS.")
+        require(original, "The standard FurrOS mirror list is missing.")
         policy = lines(*PACCONF, "SigLevel") or lines("/usr/bin/pacman-conf", "SigLevel")
         validate_arch(original, lines(*PACCONF, "Server"), policy)
         subprocess.run(["/usr/bin/pacman", "-Dk"], check=True)
         return [(ARCH_LIST, original)]
     require(ordinary(APT_LOCAL) and APT_LOCAL.read_text().strip() == APT_ORIGINAL,
-            "Не найден штатный локальный репозиторий Ubuntu 4.5.")
-    require(not lines("/usr/bin/dpkg", "--audit"), "Сначала завершите предыдущую операцию dpkg.")
+            "The standard local Ubuntu 4.5 repository was not found.")
+    require(not lines("/usr/bin/dpkg", "--audit"), "Finish the previous dpkg operation first.")
     mirrors, source = existing(APT_MIRRORS), existing(APT_LIST)
-    require(source in (None, APT_SOURCE), f"Нестандартный источник {APT_LIST}.")
+    require(source in (None, APT_SOURCE), f"Nonstandard source {APT_LIST}.")
     if mirrors is not None:
         endpoints = mirrors.decode().splitlines()
         require(endpoints and len(endpoints) == len(set(endpoints)) and set(endpoints) <= {s + "/" for s in urls(base)},
-                f"Нестандартные зеркала {APT_MIRRORS}.")
+                f"Nonstandard mirrors {APT_MIRRORS}.")
     return [(APT_MIRRORS, mirrors), (APT_LIST, source)]
 
 
@@ -477,11 +477,11 @@ def configure(base, original, first):
                     # Retrying after a partial change may select a new first mirror.
                     require(saved == before or set(before.decode().splitlines())
                             == set(source_bytes(base, urls(base)).decode().splitlines()),
-                            f"Сохранённая копия отличается. Проверьте {backup}.")
+                            f"The saved copy is different. Check {backup}.")
             atomic(path, before, after)
             changes.append((path, before, after))
         if base == "arch":
-            require(lines(*PACCONF, "Server") == endpoints, "pacman не подхватил настройки зеркал.")
+            require(lines(*PACCONF, "Server") == endpoints, "pacman did not pick up the mirror settings.")
             expire()
         return changes
     except BaseException:
@@ -539,7 +539,7 @@ def migration_updater(base, url, early=False):
             ["/usr/bin/bsdtar", "-xOf", str(db), "furros-branding-*/desc"], text=True, timeout=15)
         version = verify_arch_index(desc, url, work)
         require(lines("/usr/bin/vercmp", version, BOOT_BRANDING) in (["0"], ["1"]),
-                "Для загрузочного автомонтирования нужен обновлённый подписанный пакет furros-branding.")
+                "Boot automounting needs an updated signed furros-branding package.")
         package, = work.glob("furros-branding-*.pkg.tar.zst")
         script = work / "furros-update"
         script.write_bytes(subprocess.check_output(
@@ -564,16 +564,16 @@ def native_update(early=False, updater=UPDATER):
                            cwd="/", env=env, check=True)
             return
         require(not Path("/usr/bin/yay").exists(),
-                "Выйдите из root и запустите переход от своего пользователя через sudo.")
+                "Leave the root shell and start the migration as your own user with sudo.")
     subprocess.run([updater], env=env, check=True)
 
 
 def run(base, check):
     require(base in ("arch", "ubuntu") and os.geteuid() == 0 and os.uname().machine == "x86_64",
-            "Запустите через sudo в установленной FurrOS x86_64.")
+            "Run this with sudo on an installed FurrOS x86_64.")
     require(not Path("/run/archiso").exists() and not Path("/usr/share/furros/ubuntu-live").exists(),
-            "В Live-системе обновление недоступно.")
-    require(ordinary(Path(UPDATER)) and os.access(UPDATER, os.X_OK), "Не найден штатный furros-update.")
+            "Updating is not available in a Live system.")
+    require(ordinary(Path(UPDATER)) and os.access(UPDATER, os.X_OK), "The standard furros-update was not found.")
     before = installed(base)
     original = sources(base)
     servers = configured_servers(base, original)
@@ -582,46 +582,46 @@ def run(base, check):
     first = reachable(base, servers, boot_fix=True) if boot_fix else reachable(base, servers)
     native = bool(servers and servers[0] == first and not set(servers) < set(urls(base)))
     mirror_repair = arch_mirror_repair() if base == "arch" else ubuntu_mirror_repair()
-    print("Подтверждена подпись 4.6 ·", first, flush=True)
+    print("4.6 signature confirmed ·", first, flush=True)
     if native and not mirror_repair:
-        print("Канал 4.6 уже подключён. Достаточно команды furros-update.")
+        print("The 4.6 channel is already connected. The furros-update command is enough.")
     if mirror_repair:
-        print("Будут добавлены резервные зеркала для системных пакетов.")
+        print("Fallback mirrors for system packages will be added.")
     if check:
         return
-    print("Сохраните важные файлы и подключите питание. Обновление выполнит furros-update.")
-    prompt = "Для обновления введите 4.6: " if native else "Для подключения 4.6 введите 4.6: "
-    require(input(prompt).strip() == "4.6", "Отменено.")
-    require(original == sources(base) and installed(base) == before, "Настройки или версия изменились.")
+    print("Save your important files and connect to power. furros-update will perform the update.")
+    prompt = "To update, type 4.6: " if native else "To connect 4.6, type 4.6: "
+    require(input(prompt).strip() == "4.6", "Canceled.")
+    require(original == sources(base) and installed(base) == before, "The settings or version have changed.")
     baseline = package_state(base)
-    require(baseline, "Не удалось получить установленные версии пакетов.")
+    require(baseline, "Could not get the installed package versions.")
     if mirror_repair:
         apply_arch_mirror_repair(mirror_repair)
     changes = [] if native else configure(base, original, first)
     try:
         with migration_updater(base, first, early) as updater:
             native_update(early=early, updater=updater)
-        require(installed(base) == TARGET, "Новая версия пока не установлена.")
-        require(ordinary(CENTER) and os.access(CENTER, os.X_OK), "Проверьте установку furros-branding.")
+        require(installed(base) == TARGET, "The new version is not installed yet.")
+        require(ordinary(CENTER) and os.access(CENTER, os.X_OK), "Check the furros-branding installation.")
         sources(base)
     except BaseException:
         # Never roll a partially upgraded system back to an old package source.
         if changes and before != TARGET and package_state(base) == baseline and installed(base) == before:
             restore(changes, base)
-            print("Прежние настройки источников восстановлены.", file=sys.stderr)
+            print("The previous source settings were restored.", file=sys.stderr)
         else:
-            print("Состав пакетов мог измениться. Проверьте журнал и повторите ту же команду.", file=sys.stderr)
+            print("The set of packages may have changed. Check the log and repeat the same command.", file=sys.stderr)
         raise
-    print("Установлена FurrOS 4.6. Перезагрузите компьютер. Следующие обновления — furros-update.")
+    print("FurrOS 4.6 is installed. Reboot the computer. For future updates, use furros-update.")
 
 
 def stage_apt(root):
     """Install official APT source files in the ISO root, never the build host."""
     root = root.resolve(strict=True)
     require(root != Path("/") and (root / "usr/share/furros/ubuntu-live").read_text().strip() == TARGET,
-            "Нужен подготовленный корень Live Ubuntu 4.6.")
+            "A prepared Ubuntu 4.6 Live root is required.")
     key = root / APT_KEY.relative_to("/")
-    require(ordinary(key) and key.resolve().is_relative_to(root), "Проверьте ключ APT.")
+    require(ordinary(key) and key.resolve().is_relative_to(root), "Check the APT key.")
     with tempfile.TemporaryDirectory() as tmp:
         signed = root / "var/lib/furros/apt-repo/InRelease"
         plain = Path(tmp) / "Release"
@@ -629,7 +629,7 @@ def stage_apt(root):
         verify_apt_index(plain.read_text(), signed.with_name("Packages").read_bytes())
     for path, data in [(APT_MIRRORS, source_bytes("ubuntu", urls("ubuntu"))), (APT_LIST, APT_SOURCE)]:
         target = root / path.relative_to("/")
-        require(target.parent.resolve().is_relative_to(root), "Недопустимый путь настройки APT.")
+        require(target.parent.resolve().is_relative_to(root), "Invalid APT settings path.")
         atomic(target, None, data)
 
 
@@ -639,8 +639,8 @@ if __name__ == "__main__":
         stage_apt(Path(sys.argv[2]))
         sys.exit(0)
     if sys.argv[1:] not in (["arch"], ["ubuntu"], ["arch", "--check"], ["ubuntu", "--check"]):
-        sys.exit("Запустите общий мигратор.")
+        sys.exit("Run the combined migrator.")
     try:
         run(sys.argv[1], "--check" in sys.argv)
     except (OSError, EOFError, RuntimeError, subprocess.SubprocessError, ValueError) as exc:
-        sys.exit(f"Переход не подтверждён. {exc}")
+        sys.exit(f"Migration not confirmed. {exc}")

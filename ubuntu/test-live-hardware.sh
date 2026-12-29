@@ -7,13 +7,13 @@ run() {
     printf ' %q' "$@"
     printf '\n'
     if ! command -v "$1" >/dev/null; then
-        printf 'Отсутствует команда %s\n' "$1"
+        printf 'Command %s is missing\n' "$1"
         return
     fi
     timeout 15 "$@"
     local status=$?
     if (( status != 0 )); then
-        printf 'Код выхода %s\n' "$status"
+        printf 'Exit code %s\n' "$status"
     fi
 }
 
@@ -22,11 +22,11 @@ if [[ -f /usr/share/furros/ubuntu-live ]]; then
 elif [[ -d /run/archiso ]]; then
     printf 'Arch Live\n'
 else
-    printf 'Запустите из сеанса FurrOS Live\n' >&2
+    printf 'Run this from a FurrOS Live session\n' >&2
     exit 2
 fi
 
-printf 'Сеанс %s (%s)\n' "${XDG_CURRENT_DESKTOP:-unknown}" "${XDG_SESSION_TYPE:-unknown}"
+printf 'Session %s (%s)\n' "${XDG_CURRENT_DESKTOP:-unknown}" "${XDG_SESSION_TYPE:-unknown}"
 run uname -r
 run lspci -nnk
 run glxinfo -B

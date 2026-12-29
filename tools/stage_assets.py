@@ -135,7 +135,7 @@ def preview(did):
         d.text((W - 48, H - 21), "12:00", fill=CR)
     elif did == "gnome":
         d.rectangle((0, 0, W, 18), fill=BAR)
-        d.text((8, 3), "Обзор", fill=CR)
+        d.text((8, 3), "Overview", fill=CR)
         d.text((W / 2 - 16, 3), "12:00", fill=CR)
         window(d, (90, 40, 390, 230), title=True, radius=12)
         d.rounded_rectangle((150, H - 34, 330, H - 6), radius=12, fill=(24, 14, 19, 230))
@@ -153,7 +153,7 @@ def preview(did):
         bottom = did in ("cinnamon", "lxqt", "mate")
         if top:
             d.rectangle((0, 0, W, 20), fill=BAR)
-            d.text((8, 4), "Меню", fill=CY)
+            d.text((8, 4), "Menu", fill=CY)
             d.text((W - 46, 4), "12:00", fill=CR)
         if bottom:
             d.rectangle((0, H - 26, W, H), fill=BAR)
@@ -219,7 +219,7 @@ def preview(did):
         d = ImageDraw.Draw(im)
         f = ImageFont.truetype(r"C:\Windows\Fonts\consola.ttf", 13)
         lines = ["FurrOS 1.0  tty1", "", "furros login: furry", "Password:",
-                 "", "furry@furros ~ $ bark", "Гав! ", "furry@furros ~ $ _"]
+                 "", "furry@furros ~ $ bark", "Woof! ", "furry@furros ~ $ _"]
         for i, l in enumerate(lines):
             d.text((16, 16 + i * 20), l, fill=CY if "$" in l else CR, font=f)
     im = im.convert("RGB")

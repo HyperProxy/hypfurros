@@ -27,12 +27,12 @@ if (( $# > 1 )); then exit 2; fi
 case "${1:-}" in
     --check|'') ;;
     -h|--help)
-        printf '%s\n' 'FurrOS 4.6 · Arch и Ubuntu' \
-            'Проверить систему без установки: bash FurrOS-Migrate-to-4.6.sh --check' \
-            'Начать переход: bash FurrOS-Migrate-to-4.6.sh' \
-            'Для старых выпусков после каждой запрошенной перезагрузки повторите ту же команду.'
+        printf '%s\n' 'FurrOS 4.6 · Arch and Ubuntu' \
+            'Check the system without installing: bash FurrOS-Migrate-to-4.6.sh --check' \
+            'Start the migration: bash FurrOS-Migrate-to-4.6.sh' \
+            'For old releases, repeat the same command after each requested reboot.'
         exit 0 ;;
-    *) echo 'Допустим только параметр --check.' >&2; exit 2 ;;
+    *) echo 'Only the --check option is allowed.' >&2; exit 2 ;;
 esac
 if (( EUID != 0 )); then
     exec /usr/bin/sudo -- /usr/bin/bash "$(realpath "$0")" "$@"

@@ -126,8 +126,8 @@ def plan(cards=None, multilib=False, laptop=None, vm=None):
     families = {nvidia_family(card["device"]) for card in cards if card["vendor"] == NVIDIA}
     mixed_nvidia = len(families) > 1
     if mixed_nvidia:
-        res["notes"].append(("warn", "Для установленных карт NVIDIA нужны разные ветки драйвера. "
-                                     "Для установки использую nouveau.", []))
+        res["notes"].append(("warn", "The installed NVIDIA cards need different driver branches. "
+                                     "Using nouveau for installation.", []))
 
     for c in cards:
         if c["vendor"] == NVIDIA:
@@ -139,7 +139,7 @@ def plan(cards=None, multilib=False, laptop=None, vm=None):
                     pk.append("lib32-nvidia-utils")
                 res["early_kms"] = ["nvidia", "nvidia_modeset", "nvidia_uvm", "nvidia_drm"]
                 res["drop_kms"] = True
-                res["notes"].append(("ok", "{0}: драйвер NVIDIA (открытые модули)", [c["name"]]))
+                res["notes"].append(("ok", "{0}: NVIDIA driver (open modules)", [c["name"]]))
             else:
                 pk.append("vulkan-nouveau")
                 # Steam needs a 32-bit Vulkan driver too: without this one pacman picks lib32-nvidia-utils, whose
@@ -154,21 +154,21 @@ def plan(cards=None, multilib=False, laptop=None, vm=None):
                     if multilib:
                         res["repo_packages"].append("lib32-nvidia-580xx-utils")
                     res["repo_card"] = c["name"]
-                    res["notes"].append(("ok", "{0}: фирменный драйвер NVIDIA 580 из репозитория FurrOS", [c["name"]]))
+                    res["notes"].append(("ok", "{0}: proprietary NVIDIA 580 driver from the FurrOS repository", [c["name"]]))
                 elif not mixed_nvidia:
-                    res["notes"].append(("warn", "{0}: свободный драйвер nouveau для старой NVIDIA.", [c["name"]]))
+                    res["notes"].append(("warn", "{0}: free nouveau driver for older NVIDIA cards.", [c["name"]]))
         elif c["vendor"] == AMD:
             pk.append("vulkan-radeon")
             if multilib:
                 pk.append("lib32-vulkan-radeon")
-            res["notes"].append(("ok", "{0}: драйвер AMD (amdgpu)", [c["name"]]))
+            res["notes"].append(("ok", "{0}: AMD driver (amdgpu)", [c["name"]]))
         elif c["vendor"] == INTEL:
             pk += ["vulkan-intel", "intel-media-driver", "libva-intel-driver"]
             if multilib:
                 pk.append("lib32-vulkan-intel")
-            res["notes"].append(("ok", "{0}: драйвер Intel", [c["name"]]))
+            res["notes"].append(("ok", "{0}: Intel driver", [c["name"]]))
         else:
-            res["notes"].append(("ok", "{0}: стандартный драйвер", [c["name"]]))
+            res["notes"].append(("ok", "{0}: standard driver", [c["name"]]))
 
     # no Vulkan driver for this card (VMs, unknown GPUs): when a desktop needs vulkan-driver (COSMIC does),
     # pacman --noconfirm would take the first provider, nvidia-utils, which also blacklists nouveau
@@ -181,15 +181,15 @@ def plan(cards=None, multilib=False, laptop=None, vm=None):
     # nvidia-prime would pull in nvidia-utils and disable the nouveau fallback on Pascal.
     if res["nvidia"] == "open" and laptop and vendors & {AMD, INTEL}:
         pk.append("nvidia-prime")
-        res["notes"].append(("ok", "Две видеокарты: игры можно запускать на NVIDIA через prime-run", []))
+        res["notes"].append(("ok", "Two graphics cards: run games on NVIDIA with prime-run", []))
 
     if fingerprint_reader():
         pk.append("fprintd")
-        res["notes"].append(("ok", "Сканер отпечатков пальцев: вход по пальцу (fprintd)", []))
+        res["notes"].append(("ok", "Fingerprint reader: log in with your finger (fprintd)", []))
 
     res["broadcom"] = broadcom_wl_wifi()
     for name in res["broadcom"]:
-        res["notes"].append(("ok", "{0}: драйвер Wi-Fi Broadcom (DKMS)", [name]))
+        res["notes"].append(("ok", "{0}: Broadcom Wi-Fi driver (DKMS)", [name]))
 
     if vm == "oracle":
         pk.append("virtualbox-guest-utils")
@@ -200,7 +200,7 @@ def plan(cards=None, multilib=False, laptop=None, vm=None):
     elif vm == "microsoft":
         pk.append("hyperv")
     if not cards:
-        res["notes"].append(("warn", "Видеокарту определить не удалось, поставлю универсальный драйвер", []))
+        res["notes"].append(("warn", "Could not identify the graphics card, using the universal driver", []))
 
     seen, out = set(), []
     for p in pk:
@@ -304,29 +304,29 @@ def main(argv):
         print("furros-drivers [--verify | --install [--noconfirm] | --nvidia-legacy | --display-report [--previous] | --repair-x11 [--check]]", file=sys.stderr)
         return 2
     p = for_kernels(plan(multilib=multilib_enabled()), kernels)
-    print("🐾 FurrOS: видеокарты / graphics cards\n")
+    print("🐾 FurrOS: graphics cards\n")
     for level, text, args in p["notes"]:
         print(("  ✓ " if level == "ok" else "  ! ") + text.format(*args))
     packages = p["packages"]
     if p["broadcom"]:
         packages = list(dict.fromkeys(packages + broadcom_packages(kernels)))
     missing = [x for x in packages if not _installed(x)]
-    print("\nНужные пакеты / packages:", " ".join(packages))
+    print("\nPackages needed:", " ".join(packages))
     if not missing:
-        print("✓ Всё уже установлено / everything is installed")
+        print("✓ Everything is already installed")
     else:
-        print("Не хватает / missing:", " ".join(missing))
+        print("Missing:", " ".join(missing))
     if "--install" not in argv:
         if missing:
-            print("\nПоставить: sudo furros-drivers --install")
+            print("\nTo install: sudo furros-drivers --install")
         if p["nvidia"] == "legacy":
-            print("Фирменный драйвер для старой NVIDIA: furros-drivers --nvidia-legacy")
+            print("Proprietary driver for older NVIDIA cards: furros-drivers --nvidia-legacy")
         if any(not (Path("/etc/modprobe.d") / n).exists() for n in (p.get("modprobe") or {})):
-            print("Старая AMD на ядре LTS: включить драйвер amdgpu (Vulkan) — sudo furros-drivers --install")
+            print("Older AMD card on the LTS kernel: enable the amdgpu driver (Vulkan) with sudo furros-drivers --install")
         if p["nvidia"] in ("legacy", "nouveau") and _installed("nvidia-utils") and not _installed("nvidia-580xx-utils"):
-            print("! nvidia-utils отключает nouveau. Проверь, какой пакет драйвера установлен для этой видеокарты.")
+            print("! nvidia-utils disables nouveau. Check which driver package is installed for this graphics card.")
             if p["nvidia"] == "legacy":
-                print("Для поддерживаемых карт: furros-drivers --nvidia-legacy")
+                print("For supported cards: furros-drivers --nvidia-legacy")
         return 0
     if missing:
         hooks = xorg_hooks() if _installed("nvidia-580xx-utils") else []
@@ -355,7 +355,7 @@ def main(argv):
         result = subprocess.run(["mkinitcpio", "-P"])
         if result.returncode:
             return result.returncode
-    print("✓ Готово. Перезагрузи компьютер / Done, please reboot")
+    print("✓ Done. Please reboot")
     return 0
 
 
@@ -369,7 +369,7 @@ def legacy_nvidia(argv):
     """Proprietary driver for Maxwell/Pascal cards: prebuilt in [furros] when available, otherwise from the AUR."""
     families = {nvidia_family(card["device"]) for card in gpus() if card["vendor"] == NVIDIA}
     if families and families != {"legacy"}:
-        print("Обнаруженная конфигурация NVIDIA требует другой ветки драйвера. NVIDIA 580xx не установлен.",
+        print("The detected NVIDIA configuration needs a different driver branch. NVIDIA 580xx was not installed.",
               file=sys.stderr)
         return 2
     pkgs = [k + "-headers" for k in installed_kernels()] + ["nvidia-580xx-dkms", "nvidia-580xx-utils"]
@@ -377,20 +377,20 @@ def legacy_nvidia(argv):
     if in_repo:
         if multilib_enabled():
             pkgs.append("lib32-nvidia-580xx-utils")
-        print("Ставлю nvidia-580xx из репозитория FurrOS (вместе с обновлением системы).")
-        print("Если спросят про конфликт с nvidia-utils / lib32-nvidia-utils — отвечай y: они заменятся на nvidia-580xx.")
+        print("Installing nvidia-580xx from the FurrOS repository (together with a system update).")
+        print("If asked about a conflict with nvidia-utils / lib32-nvidia-utils, answer y: they will be replaced with nvidia-580xx.")
         r = subprocess.run(["sudo", "pacman", "-Syu", *xorg_hooks(), "--needed", *pkgs]).returncode
     else:
         if subprocess.run(["/usr/bin/python3", "-I", XORG_GUARD, "--aur"]).returncode:
             return 1
         helper = shutil.which("yay") or shutil.which("paru")
         if not helper:
-            print("Нужен помощник AUR (yay). Поставь набор «AUR» или: https://aur.archlinux.org/packages/yay-bin")
+            print("An AUR helper (yay) is required. Install the AUR bundle or see: https://aur.archlinux.org/packages/yay-bin")
             return 1
         if multilib_enabled():
             pkgs.append("lib32-nvidia-580xx-utils")
-        print("Ставлю nvidia-580xx-dkms из AUR. Это займёт несколько минут.")
-        print("Если спросят про конфликт с nvidia-utils / lib32-nvidia-utils — отвечай y: они заменятся на nvidia-580xx.")
+        print("Installing nvidia-580xx-dkms from the AUR. This will take a few minutes.")
+        print("If asked about a conflict with nvidia-utils / lib32-nvidia-utils, answer y: they will be replaced with nvidia-580xx.")
         r = subprocess.run([helper, "-Syu", "--needed", *pkgs, "nvidia-580xx-settings"]).returncode
     if r:
         return r
@@ -404,7 +404,7 @@ def legacy_nvidia(argv):
                     f" && {{ [ ! -f {conf} ] || sed -i 's/\\bkms //' {conf}; }} && {{ {NVIDIA_SLEEP_FIX}; }} && mkinitcpio -P"])
     if result.returncode:
         return result.returncode
-    print("✓ Готово. Перезагрузи компьютер / Done, please reboot")
+    print("✓ Done. Please reboot")
     return 0
 
 
@@ -412,9 +412,9 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if "--install" in args or args == ["--nvidia-legacy"]:
         if "systemd.volatile=overlay" in Path("/proc/cmdline").read_text().split():
-            sys.exit("Временный снимок. Выбери обычный пункт FurrOS в меню загрузки перед установкой драйверов.")
+            sys.exit("Temporary snapshot. Choose the regular FurrOS entry in the boot menu before installing drivers.")
     if args == ["--nvidia-legacy"]:
         sys.exit(legacy_nvidia(args))
     if "--install" in args and subprocess.run(["id", "-u"], capture_output=True, text=True).stdout.strip() != "0":
-        sys.exit("Запусти через sudo: sudo furros-drivers --install")
+        sys.exit("Run with sudo: sudo furros-drivers --install")
     sys.exit(main(args))

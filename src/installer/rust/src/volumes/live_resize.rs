@@ -32,9 +32,9 @@ fn confirm(
     loop {
         let valid = !edit && (24..=max).contains(&n);
         if valid {
-            let _=writeln!(out,"После сжатия раздел Windows составит {:.2} ГиБ. Сжатие сохранится при отмене установки. Нужна резервная копия и питание.\n[1] Выделить {n} ГиБ   [2] Изменить размер   [0] Отмена",size as f64/G as f64-n as f64);
+            let _=writeln!(out,"After shrinking, the Windows partition will be {:.2} GiB. The shrink stays in place even if you cancel the installation. You need a backup and stable power.\n[1] Allocate {n} GiB   [2] Change the size   [0] Cancel",size as f64/G as f64-n as f64);
         } else {
-            let _ = writeln!(out, "Введи размер от 24 до {max} ГиБ или 0 для отмены.");
+            let _ = writeln!(out, "Enter a size from 24 to {max} GiB, or 0 to cancel.");
         }
         out.flush().map_err(|_| "terminal unavailable")?;
         let mut line = String::new();
@@ -42,7 +42,7 @@ fn confirm(
             .read_line(&mut line)
             .map_err(|_| "terminal unavailable")?;
         match line.trim() {
-            "0" | "" => return Err("Отменено"),
+            "0" | "" => return Err("Canceled"),
             "1" if valid => return Ok(n),
             "2" if valid => edit = true,
             s if !valid => {
@@ -114,7 +114,7 @@ fn prepare(n: u64) -> Result<()> {
     if gap["bytes"].as_u64().unwrap_or_default() >= crate::disk::MIN {
         let _ = writeln!(
             out,
-            "На диске уже есть неразмеченное место. Сжатие пропущено."
+            "The disk already has unallocated space. Shrinking skipped."
         );
         return Ok(());
     }
@@ -122,7 +122,7 @@ fn prepare(n: u64) -> Result<()> {
     let size = source["size"].as_u64().ok_or("missing size")?;
     let max = size.saturating_sub(shrink::minimum(path, false)?.saturating_add(20 * G)) / G;
     if max < 24 {
-        return Err("Недостаточно места после проверки NTFS.");
+        return Err("Not enough space after checking NTFS.");
     }
     let give = confirm(n, max, size, &mut io::stdin().lock(), &mut out)? * G;
     plan["shrink"]["bytes"] = json!(give);

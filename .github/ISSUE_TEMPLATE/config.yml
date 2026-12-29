@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: "💬 Discord — помощь и вопросы / help and questions"
+  - name: "💬 Discord: help and questions"
     url: https://discord.gg/ZA3GuBYKwG
-    about: "Лапа и команда отвечают там быстрее всего / Lapa and the team answer fastest there"
-  - name: "📖 Инструкция по установке / Installation guide"
+    about: "Lapa and the team answer fastest there"
+  - name: "📖 Installation guide"
     url: https://github.com/FurrOS-linux/FurrOS/blob/main/INSTALL.md
-    about: "Как скачать, записать флешку и установить FurrOS / How to download, write the USB stick and install FurrOS"
+    about: "How to download, write the USB stick and install FurrOS"

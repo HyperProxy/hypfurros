@@ -58,9 +58,9 @@ def refresh_mirrors(path, check, sync=None):
     backup = path.with_name(path.name + ".before-r4b")
     exists = backup.exists() or backup.is_symlink()
     if exists and (backup.is_symlink() or not backup.is_file() or backup.read_bytes() != original):
-        raise RuntimeError(f"Резервная копия уже существует и отличается: {backup}")
+        raise RuntimeError(f"A backup already exists and is different: {backup}")
     if check:
-        print("После перехода старые адреса зеркал будут заменены штатным списком R4b.")
+        print("After migrating, the old mirror addresses will be replaced with the standard R4b list.")
         return
     if not exists:
         with backup.open("xb") as out:
@@ -72,29 +72,29 @@ def refresh_mirrors(path, check, sync=None):
         new.write_bytes(STABLE_LIST)
         new.chmod(0o644)
         if path.is_symlink() or path.read_bytes() != original:
-            raise RuntimeError("Список зеркал изменился во время проверки.")
+            raise RuntimeError("The mirror list changed during the check.")
         expire_indexes(sync if sync is not None else Path("/var/lib/pacman/sync"))
         os.replace(new, path)
-    print(f"Включены стабильные зеркала FurrOS. Старый список сохранён в {backup}.")
+    print(f"Stable FurrOS mirrors enabled. The old list was saved to {backup}.")
 
 
 def current():
     if Path("/run/archiso").exists() or Path("/var/lib/pacman/db.lck").exists():
-        raise RuntimeError("Запустите из установленной системы при свободном pacman.")
+        raise RuntimeError("Run this from an installed system while pacman is not in use.")
     version = Path("/usr/share/furros/build-version").read_text().strip()
     release = Path("/etc/os-release").read_text().splitlines()
     if (version not in (LEGACY_TARGET, SOURCE, TARGET) or "ID=furros" not in release
             or f'VERSION_ID="{version}"' not in release):
-        raise RuntimeError("Нужна установленная FurrOS 4.3, 4.3.2 или R4b с согласованной версией.")
+        raise RuntimeError("An installed FurrOS 4.3, 4.3.2 or R4b with a consistent version is required.")
     if version == LEGACY_TARGET:
         state = Path("/var/lib/furros-migration/4.3")
         if state.exists() and not (state / "guided-complete").is_file():
-            raise RuntimeError("Сначала завершите переход на 4.3 и перезагрузитесь.")
+            raise RuntimeError("Finish the migration to 4.3 and reboot first.")
     rows = subprocess.check_output(["pacman", "-Q", *BASE], text=True)
     packages = dict(row.split() for row in rows.splitlines())
     for name in BASE:
         if int(subprocess.check_output(["vercmp", packages[name], VERSION])) > 0:
-            raise RuntimeError(f"{name} новее R4. Откат отменён.")
+            raise RuntimeError(f"{name} is newer than R4. Downgrade canceled.")
     return version, packages
 
 
@@ -110,9 +110,9 @@ def fetch(dest):
             with dest.open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() == DIGEST:
                     return
-            print(f"SHA-256 репозитория не совпадает на {mirror}.", file=sys.stderr)
+            print(f"The repository SHA-256 does not match on {mirror}.", file=sys.stderr)
         dest.unlink(missing_ok=True)
-    raise RuntimeError("Не удалось скачать проверенный репозиторий R4.")
+    raise RuntimeError("Could not download a verified R4 repository.")
 
 
 def verify(path):
@@ -124,7 +124,7 @@ def prepare(archive, folder):
     wanted = {p.name for p in paths} | {p.name + ".sig" for p in paths}
     with archive.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != DIGEST:
-            raise RuntimeError("SHA-256 репозитория не совпадает.")
+            raise RuntimeError("The repository SHA-256 does not match.")
         stream.seek(0)
         with tarfile.open(fileobj=stream, mode="r|gz") as tar:
             for member in tar:
@@ -133,7 +133,7 @@ def prepare(archive, folder):
                         shutil.copyfileobj(tar.extractfile(member), out)
                     wanted.remove(member.name)
     if wanted:
-        raise RuntimeError("В архиве отсутствуют пакеты или подписи.")
+        raise RuntimeError("Packages or signatures are missing from the archive.")
     for path in paths:
         verify(path)
     return paths
@@ -141,45 +141,45 @@ def prepare(archive, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Только проверить систему и пакеты")
+    parser.add_argument("--check", action="store_true", help="Only check the system and packages")
     args = parser.parse_args()
     if os.geteuid() != 0:
-        raise RuntimeError("Запустите через sudo.")
+        raise RuntimeError("Run this with sudo.")
     os.environ["PATH"] = "/usr/bin:/bin"
     before = current()
     expected = TARGET, dict.fromkeys(BASE, VERSION)
     if before == expected:
         refresh_mirrors(MIRRORLIST, args.check)
-        print("Базовые пакеты R4 уже установлены.")
+        print("The R4 base packages are already installed.")
         return
     if shutil.disk_usage("/var/tmp").free < 2 * 1024**3:
-        raise RuntimeError("Освободите 2 ГиБ в /var/tmp.")
-    print("Обновление базовых пакетов R4. Перед подтверждением pacman сохраните резервную копию данных.")
+        raise RuntimeError("Free up 2 GiB in /var/tmp.")
+    print("Updating the R4 base packages. Back up your data before confirming in pacman.")
     with tempfile.TemporaryDirectory(dir="/var/tmp") as tmp:
         folder = Path(tmp)
         archive = folder / ARCHIVE
         fetch(archive)
         paths = prepare(archive, folder)
         if current() != before:
-            raise RuntimeError("Состояние системы изменилось. Повторите проверку.")
+            raise RuntimeError("The system state has changed. Repeat the check.")
         refresh_mirrors(MIRRORLIST, True)
         if args.check:
-            print("Версия, архив и подписи проверены. Установка не запускалась.")
+            print("The version, archive and signatures were checked. Installation was not started.")
             return
         # Pacman may replace an unmodified stock list itself during the upgrade.
         stock = (not MIRRORLIST.is_symlink() and MIRRORLIST.is_file()
                  and MIRRORLIST.read_bytes() in PRIOR_LISTS)
         subprocess.run(["pacman", "-U", "--needed", *paths], check=True)
         if current() != expected:
-            raise RuntimeError("Проверьте версии пакетов и журнал /var/log/pacman.log.")
+            raise RuntimeError("Check the package versions and the /var/log/pacman.log log.")
     if stock and not MIRRORLIST.is_symlink() and MIRRORLIST.read_bytes() == STABLE_LIST:
         expire_indexes(Path("/var/lib/pacman/sync"))
     refresh_mirrors(MIRRORLIST, False)
-    print("Семь базовых пакетов обновлены до R4.")
+    print("Seven base packages updated to R4.")
 
 
 if __name__ == "__main__":
     try:
         main()
     except (OSError, RuntimeError, subprocess.CalledProcessError, tarfile.TarError) as error:
-        sys.exit(f"Переход остановлен. {error}")
+        sys.exit(f"Migration stopped. {error}")

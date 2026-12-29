@@ -204,7 +204,7 @@ class ArchPackageTransferTests(unittest.TestCase):
     def test_pacman_prompt_on_same_line_as_integrity_error_prevents_retry(self):
         logger = logging.Logger("test")
         logger.addHandler(logging.StreamHandler(io.StringIO()))
-        for kind, reason in (("PGP signature", "подпись"), ("checksum", "контрольную сумму")):
+        for kind, reason in (("PGP signature", "signature"), ("checksum", "checksum")):
             chunks = [(self.failure + "\n").encode(), b"Do you want to delete it? [Y/n] er",
                       f"ror: failed to commit transaction (invalid or corrupted package ({kind}))\n".encode()]
             with (self.subTest(kind=kind), patch.object(migrate, "LOG", logger),
@@ -240,9 +240,9 @@ class MigrationOutputTests(unittest.TestCase):
             child = popen.return_value.__enter__.return_value
             child.wait.return_value = 0
             migrate.apply_packages("plan.conf", "-Su", "linux", total=1)
-            reader.assert_called_once_with(child.stdout, True, action="Установка и настройка пакетов")
-        self.assertEqual(out.getvalue().count("Завершаю настройку"), 1)
-        self.assertEqual(out.getvalue().count("Сборка модулей DKMS"), 1)
+            reader.assert_called_once_with(child.stdout, True, action="Installing and configuring packages")
+        self.assertEqual(out.getvalue().count("Finishing system setup"), 1)
+        self.assertEqual(out.getvalue().count("Building DKMS modules"), 1)
         self.assertNotIn("100%", out.getvalue())
         self.assertIn(b"".join(chunks).decode(), log.getvalue())
 

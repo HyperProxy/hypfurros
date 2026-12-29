@@ -214,7 +214,7 @@ show_welcome() {
     fi
     # Two sessions may reach this point at once. Claim the first run only once.
     (set -C; : > "$state/academy-shown") || return 0
-    q notify-send -a FurrOS -i furros "FurrOS 🐾" "Гав! / Woof! / Hau! / ¡Guau!"
+    q notify-send -a FurrOS -i furros "FurrOS 🐾" "Woof!"
     furros-welcome
 }
 

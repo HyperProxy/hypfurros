@@ -4,7 +4,7 @@
 
 # FurrOS 1.0 Beta 4.7
 
-[Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · **Polski** · [Español](README.es.md)
+[English](README.en.md) · [Deutsch](README.de.md) · **Polski** · [Español](README.es.md)
 
 </div>
 

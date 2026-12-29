@@ -148,7 +148,7 @@ class ReleaseChannel(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(ch, "verify"), patch.object(ch, "fetch"), \
                 patch.object(ch.subprocess, "check_output", return_value=self.arch_desc("1.0.r202612190000-3")), \
                 patch.object(ch, "lines", side_effect=[["furros-branding 1.0.r202612190000-12"], ["-1"]]):
-            with self.assertRaisesRegex(RuntimeError, "новее"):
+            with self.assertRaisesRegex(RuntimeError, "newer"):
                 ch.verify_repository("arch", "https://furros.xyz", Path(tmp))
 
     def test_arch_official_mirrors_only(self):

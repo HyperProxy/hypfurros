@@ -24,5 +24,5 @@ terminal-font: "Unifont Regular 16"
     width = 100%
     align = "center"
     color = "#C8AAB4"
-    text = "↑↓ выбор · Enter загрузка · e правка   |   ↑↓ select · Enter boot · e edit"
+    text = "↑↓ select · Enter boot · e edit"
 }

@@ -1,23 +1,23 @@
-# Пакеты FurrOS из staged airootfs
+# FurrOS packages from staged airootfs
 
-В 4.7 для Arch сборщик распределяет файлы по двенадцати пакетам. Каждый путь из `files.list` должен иметь ровно одного владельца. Список владельцев, зависимостей и версий задают файлы `packages/staged/<имя>.json`. Номер пакета меняют через `pkgver` или `pkgrel`. Переменная `SOURCE_DATE_EPOCH` задаёт только время сборки.
+In 4.7 for Arch, the builder distributes files across twelve packages. Every path in `files.list` must have exactly one owner. Owners, dependencies and versions are set in the `packages/staged/<name>.json` files. The package number is changed with `pkgver` or `pkgrel`. The `SOURCE_DATE_EPOCH` variable sets only the build time.
 
-| Пакет | Содержимое |
+| Package | Contents |
 | --- | --- |
-| `furros-core` | Версия системы, общие настройки и служебные файлы. |
-| `furros-update` | Консольное обновление, проверка ключей и загрузки, журнал. Графический сеанс не нужен. |
-| `furros-control-center` | Центр управления, Лапа, FurrFX, ярлыки и запуск трея. |
-| `furros-desktop` | Метапакет стандартного рабочего стола без собственных файлов. |
-| `furros-branding` | Оформление системы и зависимости для перехода с 4.6. |
-| `furros-academy` | Школа Лапы, приветствие и помощник SSH. |
-| `furros-drivers` | Установка драйверов и проверка модулей ядра. |
-| `furros-report` | Сбор диагностических отчётов. |
-| `furros-staya` | Сведения о тех, кто поддерживает FurrOS. |
-| `furros-wallpapers` | Обои, превью и управление воспроизведением в сеансе. |
-| `furros-keyring` | Открытый сертификат подписи пакетов и списки доверия. |
-| `furros-mirrorlist` | Адреса репозитория. |
+| `furros-core` | System version, shared settings and service files. |
+| `furros-update` | Console updating, key and boot checks, the log. No graphical session needed. |
+| `furros-control-center` | Control Center, Lapa, FurrFX, shortcuts and tray startup. |
+| `furros-desktop` | Metapackage for the standard desktop, with no files of its own. |
+| `furros-branding` | System theming and dependencies for migrating from 4.6. |
+| `furros-academy` | Lapa's School, the welcome screen and the SSH helper. |
+| `furros-drivers` | Driver installation and kernel module checks. |
+| `furros-report` | Collects diagnostic reports. |
+| `furros-staya` | Information about the people who support FurrOS. |
+| `furros-wallpapers` | Wallpapers, previews and playback control in the session. |
+| `furros-keyring` | The public package signing certificate and trust lists. |
+| `furros-mirrorlist` | Repository addresses. |
 
-В Arch пакет `furros-core` устанавливает настройки журнала и контроля памяти из `packages/core/usr/lib/systemd/`. При чистой установке и обновлении действуют одни и те же файлы. Локальные настройки хранятся в `/etc/systemd/`. Файлы с более поздним номером, включая старые `80-furros*.conf`, могут изменять значения по умолчанию. Проверьте результат после перезагрузки.
+On Arch, the `furros-core` package installs the journal and memory control settings from `packages/core/usr/lib/systemd/`. The same files apply to clean installations and updates. Local settings are kept in `/etc/systemd/`. Files with a later number, including old `80-furros*.conf` files, may change the defaults. Check the result after rebooting.
 
 ```sh
 systemd-analyze cat-config systemd/journald.conf
@@ -27,15 +27,15 @@ systemctl --user show session.slice -p ManagedOOMPreference
 oomctl --no-pager
 ```
 
-Оба менеджера задают одинаковый порог давления памяти для корневой группы пользователя из-за [systemd #43174](https://github.com/systemd/systemd/issues/43174). Приложения дополнительно наблюдаются через `app.slice`. Значение `avoid` [снижает приоритет группы при выборе жертвы](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html) и не наследуется дочерними группами. [Лимиты журнала](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html) ограничивают дальнейшее использование места без обещания немедленно освободить диск.
+Both managers set the same memory pressure threshold for the user's root group because of [systemd #43174](https://github.com/systemd/systemd/issues/43174). Apps are also monitored through `app.slice`. The value `avoid` [lowers a group's priority when a victim is chosen](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html) and is not inherited by child groups. [Journal limits](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html) restrict further use of space without promising to free the disk immediately.
 
-Проверьте версии командой `python3 tools/staged_packages.py --list`. При переходе с 4.6 обновляйте все пакеты одной транзакцией. Старая версия `furros-branding` владеет файлами, которые в 4.7 переходят другим пакетам. Не применяйте глобальный `--overwrite`. Перед откатом убедитесь, что вместе с корнем будут восстановлены база pacman, ядра, initramfs и меню загрузки. Отдельно сохраните пользовательские данные и содержимое ESP.
+Check the versions with `python3 tools/staged_packages.py --list`. When migrating from 4.6, update all packages in one transaction. The old version of `furros-branding` owns files that move to other packages in 4.7. Do not use a global `--overwrite`. Before rolling back, make sure that the pacman database, kernels, initramfs and boot menu will be restored together with the root. Save user data and the contents of the ESP separately.
 
-Версия FurrBoot задаётся в `bootloader/furros/PKGBUILD`. Архивы NVIDIA, проигрыватели обоев и Deepin KWin собираются отдельно.
+The FurrBoot version is set in `bootloader/furros/PKGBUILD`. The NVIDIA archives, wallpaper players and Deepin KWin are built separately.
 
-## Подготовка airootfs
+## Preparing airootfs
 
-В Arch установите [зависимости сборки ISO](../BUILD.md), включая библиотеки X11 для Control Center. Передайте те же обои, зеркала видеоматериалов и версию Live, если они заданы для выпуска. Сборка пакетов зависит от этих ресурсов.
+On Arch, install the [ISO build dependencies](../BUILD.md), including the X11 libraries for Control Center. Pass the same wallpapers, video mirrors and Live version if they are set for the release. The package build depends on these resources.
 
 ~~~bash
 export FURROS_STAGE_PACKAGES=1
@@ -45,28 +45,28 @@ sudo --preserve-env=FURROS_STAGE_PACKAGES,SOURCE_DATE_EPOCH,FURROS_ISO_EDITION,F
 python3 tools/staged_packages.py --validate out-package-stage/airootfs
 ~~~
 
-Результат находится в `out-package-stage/airootfs`. Этот режим выполняет подготовку профиля, компилирует переводы и записывает `usr/share/furros/files.list`. Режим не запускает сборку Rust-установщика, `mkarchiso` или подпись. Перед обычной сборкой ISO уберите `FURROS_STAGE_PACKAGES` из окружения.
+The result is in `out-package-stage/airootfs`. This mode prepares the profile, compiles the translations and writes `usr/share/furros/files.list`. It does not start the Rust installer build, `mkarchiso` or signing. Remove `FURROS_STAGE_PACKAGES` from the environment before a regular ISO build.
 
-## Один пакет
+## A single package
 
-Запускайте от обычного пользователя, которому доступны чтение staged airootfs и запись в родительский каталог результата.
+Run this as a regular user who can read the staged airootfs and write to the parent of the output directory.
 
 ~~~bash
 bash tools/build_repo.sh --package furros-branding out-package-stage/airootfs out-branding
 ~~~
 
-Сборщик проверит весь `files.list`, в том числе повторяющиеся и вложенные корни копирования. Затем он соберёт только выбранный пакет. `out-branding` должен быть новым каталогом. Архив остаётся неподписанным, индексы репозитория не создаются.
+The builder checks the whole `files.list`, including repeated and nested copy roots. Then it builds only the selected package. `out-branding` must be a new directory. The archive stays unsigned, and no repository indexes are created.
 
-Для `furros-mirrorlist` задайте `FURROS_REPO_URL` и при необходимости `FURROS_REPO_MIRRORS`. Локальный вариант без зеркал требует явного `FURROS_REPO_OFFLINE=1`. Для `furros-keyring` передайте путь к открытому сертификату последним аргументом и задайте `FURROS_REPO_SIGNER` с независимо сверенным отпечатком. Для `furrboot` передайте `FURROS_FURRBOOT_EFI` с путём к проверенному EFI-файлу. Остальные пакеты из таблицы собираются без сертификатов, зеркал или EFI.
+For `furros-mirrorlist`, set `FURROS_REPO_URL` and, if needed, `FURROS_REPO_MIRRORS`. A local version without mirrors requires an explicit `FURROS_REPO_OFFLINE=1`. For `furros-keyring`, pass the path to the public certificate as the last argument and set `FURROS_REPO_SIGNER` to an independently verified fingerprint. For `furrboot`, pass `FURROS_FURRBOOT_EFI` with the path to a verified EFI file. The other packages in the table are built without certificates, mirrors or EFI.
 
-## Выпуск обновлённого пакета
+## Releasing an updated package
 
-Перед подписью сравните новую подборку с последним опубликованным репозиторием. Можно проверить каталог с одним новым архивом или полный набор.
+Before signing, compare the new selection with the last published repository. You can check a directory with one new archive or the full set.
 
 ~~~bash
 python3 tools/staged_packages.py --verify-revisions /path/to/previous-repo out-branding
 ~~~
 
-Проверка использует `pacman -Qp` и `vercmp`. Понижение версии завершится ошибкой. Пакет той же версии можно перенести из старого репозитория байт в байт. Если для той же версии собран архив с другими байтами, увеличьте `pkgrel` или `pkgver`. Для автоматической проверки при сборке передайте `FURROS_PREVIOUS_REPO_DIR` через окружение. При передаче под `sudo` добавьте переменную в `--preserve-env`.
+The check uses `pacman -Qp` and `vercmp`. Lowering a version ends in an error. A package with the same version can be carried over from the old repository byte for byte. If an archive with different bytes was built for the same version, raise `pkgrel` or `pkgver`. For an automatic check during the build, pass `FURROS_PREVIOUS_REPO_DIR` through the environment. When running under `sudo`, add the variable to `--preserve-env`.
 
-Полную подписанную сборку запускайте по [инструкции выпуска](../BUILD.md#подписи-выпуска). При переносе неизменившихся архивов храните и их исходные подписи. Новый архив и пересозданные индексы подписываются штатным ключом пакетов.
+Run a full signed build by following the [release instructions](../BUILD.md#release-signatures). When carrying over unchanged archives, keep their original signatures too. A new archive and the recreated indexes are signed with the standard package key.

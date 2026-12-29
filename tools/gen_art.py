@@ -380,7 +380,7 @@ def lapa_assets():
         lk = lockup(int(h * 0.11))
         bg.alpha_composite(lk, (int(w * 0.06), int(h * 0.36)))
         d = ImageDraw.Draw(bg)
-        d.text((int(w * 0.075), int(h * 0.36) + lk.height + 10), "Лапа одобряет  •  Lapa approves",
+        d.text((int(w * 0.075), int(h * 0.36) + lk.height + 10), "Lapa approves",
                font=font(F_UI, 34), fill=CREAM, stroke_width=3, stroke_fill=BLACK)
         bg.convert("RGB").save(OUT / f"furros-lapa-{pose}.png")
 

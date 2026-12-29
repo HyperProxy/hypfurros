@@ -581,30 +581,30 @@ furrboot-subtitle Ubuntu LTS
 EOF
 
 cat > "$ISO_DIR/loader/entries/04-furros-splash.conf" <<'EOF'
-title    FurrOS Live (анимация Лапы)
+title    FurrOS Live (Lapa animation)
 linux    /casper/vmlinuz
 initrd   /casper/initrd
 options  boot=casper quiet splash ---
 furrboot-kind kernel
-furrboot-when загрузка с анимацией Plymouth
+furrboot-when boot with the Plymouth animation
 EOF
 
 cat > "$ISO_DIR/loader/entries/03-furros-safe.conf" <<'EOF'
-title    FurrOS Live — безопасная графика
+title    FurrOS Live (safe graphics)
 linux    /casper/vmlinuz
 initrd   /casper/initrd
 options  boot=casper nomodeset furros.live=safe ---
 furrboot-kind safe
-furrboot-when при чёрном экране запусти без видеодрайвера (nomodeset)
+furrboot-when for a black screen, start without the video driver (nomodeset)
 EOF
 
 cat > "$ISO_DIR/loader/entries/02-furros-speech.conf" <<'EOF'
-title    FurrOS Live (экранный диктор Orca)
+title    FurrOS Live (Orca screen reader)
 linux    /casper/vmlinuz
 initrd   /casper/initrd
 options  boot=casper quiet splash access=v3 ---
 furrboot-kind kernel
-furrboot-when озвучивание экрана
+furrboot-when reads the screen aloud
 EOF
 
 # Build standalone GRUB EFI binary as fallback if FurrBoot is disabled via FURRBOOT_EFI=none
