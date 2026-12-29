@@ -85,8 +85,8 @@ class PackageDownloadError(MigrationError):
         self.filename = filename
         self.hosts = hosts
         super().__init__(
-            f"Зеркала Arch не отдали {filename}. Пакеты не изменены. "
-            "Повторите команду, чтобы заново получить список версий."
+            f"Arch mirrors did not serve {filename}. No packages were changed. "
+            "Repeat the command to fetch the version list again."
             if GUIDED else f"Could not fetch {filename} from Arch mirrors. "
             "No packages were installed. Run again to refresh the plan."
         )
@@ -101,10 +101,10 @@ def check_download_errors(lines):
                 line,
             )
             if reason:
-                check = "подпись" if reason[1] == "PGP signature" else "контрольную сумму"
+                check = "signature" if reason[1] == "PGP signature" else "checksum"
                 raise MigrationError(
-                    f"Pacman не смог подтвердить {check} пакета. Установка не началась. "
-                    "Не отключайте проверку. Сохраните журнал для поддержки."
+                    f"Pacman could not verify the package {check}. Installation did not start. "
+                    "Do not disable the check. Save the log for support."
                 )
     hosts = set()
     filename = None
@@ -154,7 +154,7 @@ def report(message):
 def guided_backup():
     snapshot = STATE / "guided-snapshot"
     if snapshot.is_file():
-        print(f"🐾 Ранее созданный снимок Snapper №{snapshot.read_text().strip()}.", flush=True)
+        print(f"🐾 Snapper snapshot #{snapshot.read_text().strip()} was created earlier.", flush=True)
         return
     root = run("findmnt", "-rn", "--target", "/", "--output", "SOURCE,FSTYPE").strip()
     database = run("findmnt", "-rn", "--target", "/var/lib/pacman", "--output", "SOURCE,FSTYPE").strip()
@@ -166,11 +166,11 @@ def guided_backup():
         if not number.isdecimal():
             raise MigrationError("Snapper did not return a snapshot number.")
         atomic_text(snapshot, number + "\n")
-        print(f"🐾 Создан снимок Snapper №{number}.", flush=True)
+        print(f"🐾 Created Snapper snapshot #{number}.", flush=True)
     else:
-        answer = input("Автоснимок недоступен. Есть полная резервная копия системы? [д/Н] ")
-        if answer.strip().lower() not in {"д", "да", "y", "yes"}:
-            raise MigrationError("Создайте резервную копию и повторите запуск.")
+        answer = input("Automatic snapshot unavailable. Do you have a full system backup? [y/N] ")
+        if answer.strip().lower() not in {"y", "yes"}:
+            raise MigrationError("Create a backup and run this again.")
 
 
 def apply_packages(config, operation, *packages, total=0, keyring=None):
@@ -196,10 +196,10 @@ def output_chunks(pipe, waiting, *, action=""):
             if now - last >= interval:
                 minutes, seconds = divmod(int(now - start), 60)
                 if action:
-                    print(f"🐾 {action} · {minutes}:{seconds:02d}. Не выключайте компьютер.", flush=True)
+                    print(f"🐾 {action} · {minutes}:{seconds:02d}. Do not turn off the computer.", flush=True)
                 else:
-                    print(f"🐾 Получение и проверка пакетов · {minutes}:{seconds:02d}. "
-                          "Установка ещё не началась.", flush=True)
+                    print(f"🐾 Fetching and checking packages · {minutes}:{seconds:02d}. "
+                          "Installation has not started yet.", flush=True)
                 last = now
             if not ready:
                 continue
@@ -221,10 +221,10 @@ def run(*args, capture=True, package_total=0):
             downloading = args[:3] == ("env", "LC_ALL=C", "pacman") and "--downloadonly" in args
             diagnostics = []
             changed = previous = 0
-            action = "Установка и настройка пакетов" if package_total else {
-                "dkms": "Сборка модулей ядра",
-                "mkinitcpio": "Подготовка initramfs",
-                "furrboot-update": "Обновление FurrBoot",
+            action = "Installing and configuring packages" if package_total else {
+                "dkms": "Building kernel modules",
+                "mkinitcpio": "Preparing initramfs",
+                "furrboot-update": "Updating FurrBoot",
             }.get(args[0], "")
             waiting = GUIDED and (downloading or bool(action))
             for chunk in output_chunks(process.stdout, waiting, action=action):
@@ -247,15 +247,15 @@ def run(*args, capture=True, package_total=0):
                     )) for line in lines)
                     percent = min(99, 100 * changed // package_total)
                     if percent > previous and (percent >= previous + 5 or percent == 99):
-                        progress("Установка", percent, f"Обработано пакетов: {changed}/{package_total}")
+                        progress("Install", percent, f"Packages processed: {changed}/{package_total}")
                         previous = percent
                     if GUIDED:
                         for line in lines:
                             if line.startswith(":: Running post-transaction hooks"):
-                                print("🐾 Пакеты установлены. Завершаю настройку системы. "
-                                      "Не выключайте компьютер.", flush=True)
+                                print("🐾 Packages installed. Finishing system setup. "
+                                      "Do not turn off the computer.", flush=True)
                             elif re.match(r"^\(\s*\d+/\s*\d+\) Install DKMS modules", line):
-                                print("🐾 Сборка модулей DKMS может занять несколько минут.", flush=True)
+                                print("🐾 Building DKMS modules may take several minutes.", flush=True)
             tail = decoder.decode(b"", final=True)
             if tail:
                 if not GUIDED:
@@ -443,7 +443,7 @@ def cache_transaction(config, database, keyring, operation, packages, mirrors=AR
             alternate = candidates.pop(0)
             LOG.warning("Retrying %s via %s with the approved package versions", error.filename, alternate)
             if GUIDED:
-                print(f"🐾 Не удалось скачать {error.filename}. Пробую другое зеркало Arch.", flush=True)
+                print(f"🐾 Could not download {error.filename}. Trying another Arch mirror.", flush=True)
             active = config.with_name("retry-arch.conf")
             active.write_text(arch_mirror_config(config.read_text(encoding="utf-8"),
                                                  [alternate, *candidates], [], replace=mirrors),
@@ -472,7 +472,7 @@ def stock_kernel():
         listing = run("pacman", "-Qql", "linux")
     except MigrationError as error:
         raise MigrationError(
-            "Не удалось прочитать список файлов пакета linux. Не перезагружайтесь. Проверьте pacman -Qk linux."
+            "Could not read the file list of the linux package. Do not reboot. Check pacman -Qk linux."
             if GUIDED else "Cannot read the installed linux package. Do not reboot. Check pacman -Qk linux."
         ) from error
     files = {"pkgbase": set(), "vmlinuz": set()}
@@ -480,8 +480,8 @@ def stock_kernel():
         match = re.fullmatch(r"/usr/lib/modules/([0-9][A-Za-z0-9_.+-]*)/(pkgbase|vmlinuz)", path)
         if match:
             files[match[2]].add(match[1])
-    failure = ("Не удалось подтвердить единственное штатное ядро Arch и его файлы. "
-               "Не перезагружайтесь. Проверьте pacman -Qk linux и сохраните журнал."
+    failure = ("Could not confirm a single standard Arch kernel and its files. "
+               "Do not reboot. Check pacman -Qk linux and save the log."
                if GUIDED else "Cannot verify a unique installed Arch linux kernel and its files. "
                "Do not reboot. Check pacman -Qk linux and save the log.")
     if len(files["pkgbase"]) != 1 or files["pkgbase"] != files["vmlinuz"]:
@@ -511,7 +511,7 @@ def verify_nvidia_kernel(installed, rebuild=False):
         headers = MODULES / kernel / "build"
         if not (headers / "Makefile").is_file():
             raise MigrationError(
-                f"Для NVIDIA DKMS не найдены linux-headers для {kernel}. Не перезагружайтесь."
+                f"linux-headers for {kernel} were not found for NVIDIA DKMS. Do not reboot."
                 if GUIDED else f"NVIDIA DKMS requires matching Arch linux-headers for {kernel}. Do not reboot."
             )
 
@@ -534,20 +534,20 @@ def verify_nvidia_kernel(installed, rebuild=False):
     if rebuilt:
         if not rebuild or not uses_dkms:
             raise MigrationError(
-                f"Модуль NVIDIA не подходит к ядру {kernel} или библиотекам NVIDIA. Не перезагружайтесь."
+                f"The NVIDIA module does not match kernel {kernel} or the NVIDIA libraries. Do not reboot."
                 if GUIDED else f"NVIDIA has no matching module for Arch linux {kernel}. Keep the current kernel."
             )
         try:
             run("dkms", "autoinstall", "-k", kernel, capture=False)
         except MigrationError as error:
             raise MigrationError(
-                f"DKMS не смог собрать модуль для {kernel}. Не перезагружайтесь. {error}"
+                f"DKMS could not build the module for {kernel}. Do not reboot. {error}"
                 if GUIDED else f"DKMS failed for Arch linux {kernel}. Keep the current kernel. {error}"
             ) from error
         if not module_matches():
             raise MigrationError(
-                f"После сборки DKMS модуль NVIDIA не подходит к ядру {kernel} или библиотекам NVIDIA. "
-                "Не перезагружайтесь." if GUIDED else
+                f"After the DKMS build, the NVIDIA module does not match kernel {kernel} or the NVIDIA libraries. "
+                "Do not reboot." if GUIDED else
                 f"DKMS did not produce a matching NVIDIA module for Arch linux {kernel}. Keep the current kernel."
             )
     LOG.info("Verified NVIDIA module for Arch linux %s: %s", kernel, ", ".join(sorted(drivers)))
@@ -573,7 +573,7 @@ def dkms_header_targets(installed, *, resume):
 
 def verify_dkms_plan(installed, planned, *, require_headers=False):
     if require_headers and "linux-headers" not in planned:
-        raise MigrationError("В плане пропущен обязательный пакет linux-headers для NVIDIA DKMS."
+        raise MigrationError("The plan is missing the linux-headers package required for NVIDIA DKMS."
                              if GUIDED else "Required linux-headers for NVIDIA DKMS are missing from the plan.")
     if not uses_nvidia_dkms(installed) or not {"linux", "linux-headers"}.intersection(planned):
         return
@@ -581,8 +581,8 @@ def verify_dkms_plan(installed, planned, *, require_headers=False):
     headers = planned["linux-headers"][1] if "linux-headers" in planned else installed.get("linux-headers")
     if not kernel or not headers or (kernel != headers and run("vercmp", kernel, headers).strip() != "0"):
         raise MigrationError(
-            f"Для DKMS нужны совместимые версии linux и linux-headers. В плане {kernel} и {headers}. "
-            "Проверьте зеркала и пакеты, исключённые из обновления." if GUIDED else
+            f"DKMS needs matching versions of linux and linux-headers. The plan has {kernel} and {headers}. "
+            "Check the mirrors and any packages excluded from updates." if GUIDED else
             f"DKMS requires matching linux and linux-headers. Planned versions: {kernel} and {headers}."
         )
 
@@ -703,8 +703,8 @@ def stock_entry(esp, *, main_only=False, installed_kernel=None):
     if "kernel" in entries:
         return "kernel"
     raise MigrationError(
-        "В FurrBoot не найдена ожидаемая запись для linux с соответствующим initramfs. "
-        "Сохраните отчёт. Не удаляйте рабочее ядро и не продолжайте переход."
+        "The expected linux entry with a matching initramfs was not found in FurrBoot. "
+        "Save the report. Do not remove the working kernel or continue the migration."
         if GUIDED else "FurrBoot has no matching normal stock linux entry. Keep the working kernel and save the report."
     )
 
@@ -713,12 +713,12 @@ def reboot_hint(kind):
     if kind in {"grub", "limine"}:
         menu = "GRUB" if kind == "grub" else "Limine"
         if GUIDED:
-            return f"Перезагрузитесь, выберите штатное ядро Arch (linux) в меню {menu} и повторите запуск мигратора."
+            return f"Reboot, choose the standard Arch kernel (linux) in the {menu} menu and run the migrator again."
         return f"Reboot into the stock Arch kernel (linux) from {menu}, then rerun the same migration command."
     if GUIDED:
-        item = ("на главном экране FurrBoot выберите «FurrOS» с подписью «Стандартное ядро»"
-                if kind == "main" else "в списке ядер FurrBoot выберите «Стандартное ядро» (linux)")
-        return f"Перезагрузитесь, {item} и повторите запуск мигратора. Не выбирайте CachyOS (linux-cachyos, ранее linux-furros) или Zen."
+        item = ("on the FurrBoot main screen, choose 'FurrOS' labeled 'Standard kernel'"
+                if kind == "main" else "in the FurrBoot kernel list, choose 'Standard kernel' (linux)")
+        return f"Reboot, {item} and run the migrator again. Do not choose CachyOS (linux-cachyos, formerly linux-furros) or Zen."
     item = ("the FurrOS tile marked Standard kernel on the main screen"
             if kind == "main" else "Standard kernel (linux) in the FurrBoot kernel list")
     return f"Reboot, select {item} and rerun the same migration command. Do not select CachyOS (linux-cachyos, formerly linux-furros) or Zen."
@@ -730,7 +730,7 @@ def verify_stock_boot(bios_kind=None):
     if kernel != expected:
         LOG.warning("Wrong running kernel %s after phase 1, expected %s", kernel, expected)
         hint = reboot_hint(bios_kind or stock_entry(legacy_esp(), installed_kernel=expected))
-        prefix = (f"Сейчас загружено ядро {kernel}, требуется {expected}."
+        prefix = (f"Kernel {kernel} is running, but {expected} is required."
                   if GUIDED else f"Running kernel {kernel}, expected {expected}.")
         raise MigrationError(f"{prefix} {hint}")
     LOG.info("Verified running stock linux kernel %s", kernel)
@@ -784,8 +784,8 @@ class BootSelection(MigrationError):
     def __init__(self, number, records):
         self.number = number
         self.records = records
-        super().__init__(f"Для продолжения выберите FurrBoot (Boot{number}) "
-                         "в разовом меню UEFI и повторите ту же команду.")
+        super().__init__(f"To continue, choose FurrBoot (Boot{number}) "
+                         "in the one-time UEFI menu and repeat the same command.")
 
 
 def direct_furrboot(records, uuid):
@@ -806,22 +806,22 @@ def offer_boot_once(selection, writable):
     number, records = selection.number, selection.records
     print(selection)
     if re.search(r"(?im)^BootNext:", records):
-        print("Разовая загрузка уже назначена. Проверьте её через sudo efibootmgr -v.")
+        print("A one-time boot is already set. Check it with sudo efibootmgr -v.")
         return
     if not writable or not sys.stdin.isatty():
-        print(f"Разовая загрузка с этого ПК: sudo efibootmgr -n {number}")
+        print(f"One-time boot from this PC: sudo efibootmgr -n {number}")
         return
-    answer = input(f"Назначить Boot{number} только на следующую загрузку? "
-                   "ПК останется включён. [д/Н] ")
-    if answer.strip().lower() not in {"да", "д", "yes", "y"}:
+    answer = input(f"Set Boot{number} for the next boot only? "
+                   "The PC will stay on. [y/N] ")
+    if answer.strip().lower() not in {"yes", "y"}:
         return
     if firmware_boot_records() != records:
-        raise MigrationError("Записи UEFI изменились. Проверьте их повторно.")
+        raise MigrationError("The UEFI entries have changed. Check them again.")
     run("efibootmgr", "-n", number)
     updated = firmware_boot_records()
     if not re.search(rf"(?im)^BootNext:[ \t]*{number}[ \t]*$", updated):
-        raise MigrationError("UEFI не подтвердила BootNext. Проверьте sudo efibootmgr -v.")
-    print("Разовая загрузка подтверждена. Сохраните работу и перезагрузитесь.")
+        raise MigrationError("UEFI did not confirm BootNext. Check sudo efibootmgr -v.")
+    print("One-time boot confirmed. Save your work and reboot.")
 
 
 def legacy_esp():
@@ -838,8 +838,8 @@ def legacy_esp():
             entries[0][partition.end():]):
         alternate = direct_furrboot(records, partition[1])
         if not alternate:
-            raise MigrationError("Загрузка через BOOTX64.EFI. Нет однозначной активной записи "
-                                 "FurrBoot на этом разделе. Сохраните вывод sudo efibootmgr -v.")
+            raise MigrationError("Booted through BOOTX64.EFI. There is no single active "
+                                 "FurrBoot entry on this partition. Save the output of sudo efibootmgr -v.")
     elif not partition or not FURRBOOT_PATH.match(entries[0][partition.end():]):
         raise MigrationError("Boot from your existing FurrBoot entry before running legacy migration.")
     esp = run("bootctl", "--print-esp-path").strip()
@@ -1223,7 +1223,7 @@ def download_repository(urls, stage, gnupg, fingerprint):
                 for suffix in ("", ".sig"):
                     fetch(f"{url}/{filename}{suffix}", repo / f"{filename}{suffix}")
                 verify(gnupg, fingerprint, repo / filename)
-                progress("Пакеты", 100 * index // len(targets), f"Подписи: {index}/{len(targets)}")
+                progress("Packages", 100 * index // len(targets), f"Signatures: {index}/{len(targets)}")
             branding = repo / targets["furros-branding"][1]
             if run("bsdtar", "-xOf", str(branding), BUILD_VERSION).strip() != TARGET_VERSION:
                 raise MigrationError(f"The signed repository does not contain FurrOS {TARGET_VERSION}.")
@@ -1396,7 +1396,7 @@ def validate_completed_arch(journal, installed):
     if journal is None or transaction_applied(journal, installed):
         return
     if not journal["finished"]:
-        raise MigrationError("Не подтверждено завершение установки Arch. Сохраните журнал и не перезагружайтесь."
+        raise MigrationError("The Arch installation is not confirmed complete. Save the log and do not reboot."
                              if GUIDED else "Unconfirmed Arch transaction. Save the log. Do not reboot.")
     changed = []
     for name, entry in journal["packages"].items():
@@ -1406,8 +1406,8 @@ def validate_completed_arch(journal, installed):
         if (not current or not PACKAGE_VERSION.fullmatch(current)
                 or run("vercmp", current, old).strip() not in ("0", "1")):
             raise MigrationError(
-                f"{name}: ожидалась версия от {old}, установлена {current or 'ни одна'}. "
-                "Сохраните журнал и не перезагружайтесь." if GUIDED else
+                f"{name}: expected version {old} or later, installed: {current or 'none'}. "
+                "Save the log and do not reboot." if GUIDED else
                 f"{name}: expected at least {old}, found {current or 'missing'}. Save the log. Do not reboot."
             )
         changed.append(name)
@@ -1490,7 +1490,7 @@ def preserve_preferences(configs):
 
 
 def next_kernel_boot(esp):
-    print("При следующей загрузке снова выберите FurrBoot в меню UEFI.")
+    print("On the next boot, choose FurrBoot in the UEFI menu again.")
     records = firmware_boot_records()
     current = re.search(r"(?im)^BootCurrent:[ \t]*([0-9a-f]{4})[ \t]*$", records)
     order = re.search(r"(?im)^BootOrder:[ \t]*([0-9a-f]{4})(?:,|$)", records)
@@ -1515,13 +1515,13 @@ def finish_arch_phase(esp, marker, boot_id, installed, config, bios_kind=None):
         kind = update_furrboot(esp)
     atomic_text(CONF, config)
     atomic_text(marker, boot_id + "\n")
-    progress("Загрузка", 100, "Штатное ядро добавлено в меню")
-    print("🐾 Этап 1 завершён." if GUIDED else "Phase 1 complete.", reboot_hint(kind))
+    progress("Boot", 100, "Standard kernel added to the menu")
+    print("🐾 Stage 1 complete." if GUIDED else "Phase 1 complete.", reboot_hint(kind))
     if GUIDED and bios_kind is None:
         try:
             next_kernel_boot(esp)
         except (MigrationError, OSError, EOFError) as error:
-            print(f"Выберите FurrBoot вручную. {error}")
+            print(f"Choose FurrBoot manually. {error}")
 
 
 def finish_release(esp, from_legacy, installed, journal, bios_kind=None):
@@ -1559,7 +1559,7 @@ def finish_release(esp, from_legacy, installed, journal, bios_kind=None):
             if not artifact.is_file() or not artifact.stat().st_size:
                 raise MigrationError(f"Missing stock GRUB boot file: {path}. Keep the current boot entry.")
         run("grub-script-check", "/boot/grub/grub.cfg")
-    progress("Загрузка", 0, "Проверяю версии и сохраняю настройки")
+    progress("Boot", 0, "Checking versions and saving settings")
     preserve_preferences(set(configs) & (DESKTOP_PREFERENCES | {FIREFOX_POLICIES}))
     if has_system_key(REVOKED):
         run("pacman-key", "--delete", REVOKED)
@@ -1570,16 +1570,16 @@ def finish_release(esp, from_legacy, installed, journal, bios_kind=None):
         atomic_text(STATE / "legacy-boot", "complete\n")
     atomic_text(STATE / "guided-complete", "4.3\n")
     if GUIDED:
-        progress("Загрузка", 100, "FurrOS 4.3 готова")
-        print("🐾 Миграция завершена. Перезагрузитесь обычным способом.")
-        print(f"   Резервные копии: {STATE}")
+        progress("Boot", 100, "FurrOS 4.3 is ready")
+        print("🐾 Migration complete. Reboot normally.")
+        print(f"   Backups: {STATE}")
     else:
         print(f"Migration complete. Backups: {STATE}. Reboot before using furros-update.")
 
 
 def migrate(bundle, check, from_legacy=False):
     LOG.info("Checking the installed system")
-    progress("Проверка", 0, "Определяю систему")
+    progress("Check", 0, "Identifying the system")
     validate_state()
     complete = STATE / "guided-complete"
     if complete.is_symlink() or complete.exists() and not complete.is_file():
@@ -1587,7 +1587,7 @@ def migrate(bundle, check, from_legacy=False):
     if complete.is_file():
         if complete.read_text(encoding="utf-8").strip() != "4.3":
             raise MigrationError("Invalid migration completion marker.")
-        print("🐾 Миграция 4.3 уже завершена." if GUIDED else "FurrOS 4.3 migration already completed.")
+        print("🐾 The 4.3 migration is already complete." if GUIDED else "FurrOS 4.3 migration already completed.")
         return
     release_journal = read_transaction("release")
     arch_journal = read_transaction("arch")
@@ -1620,10 +1620,10 @@ def migrate(bundle, check, from_legacy=False):
         if resume == "arch-installed":
             validate_completed_arch(arch_journal, installed)
             kernel = stock_kernel()
-            print(f"Пакеты Arch уже установлены. Продолжаю с проверки ядра {kernel} и подготовки FurrBoot."
+            print(f"The Arch packages are already installed. Continuing with the check of kernel {kernel} and FurrBoot preparation."
                   if GUIDED else f"Phase 1 packages installed. Boot checks pending for linux {kernel}.")
             if check and GUIDED:
-                print("Установка не запускалась. Для завершения этапа повторите команду без --check.")
+                print("Installation was not started. To complete the stage, repeat the command without --check.")
             if not check:
                 config = arch_journal.get("config") if arch_journal else legacy_arch_config(
                     CONF.read_text(encoding="utf-8"), STATE / "pacman.conf.before"
@@ -1661,7 +1661,7 @@ def migrate(bundle, check, from_legacy=False):
             if not {"PackageRequired", "PackageTrustedOnly"} <= (siglevel or default_siglevel):
                 raise MigrationError(f"Pacman must require trusted package signatures for [{repository}].")
         ranked = rank_mirrors(ARCH_MIRRORS, lambda done, total: progress(
-            "Зеркала", 100 * done // total, f"Проверяю дату базы и скорость зеркал Arch ({done}/{total})"
+            "Mirrors", 100 * done // total, f"Checking the database date and speed of Arch mirrors ({done}/{total})"
         ))
         fallback = [server for server in ARCH_MIRRORS if server not in ranked]
         LOG.info("Arch mirrors ranked by database timestamp and speed: %s", ", ".join(ranked) or "none")
@@ -1673,7 +1673,7 @@ def migrate(bundle, check, from_legacy=False):
         else:
             base = arch_mirror_config(base, ranked, fallback)
             saved_config = persist_arch_fallbacks(saved_config)
-        progress("Пакеты", 0, "Загружаю и сверяю подписи")
+        progress("Packages", 0, "Downloading and checking signatures")
         url, repo, targets = download_repository(urls, stage, gnupg, fingerprint)
         ownership, overwrites, configs = owners(), set(), set()
         for package in PACKAGES:
@@ -1711,7 +1711,7 @@ def migrate(bundle, check, from_legacy=False):
             run("gpgconf", "--homedir", str(plan_keyring), "--kill", "gpg-agent")
         plan = ("pacman", "--config", str(plan_conf), "--dbpath", str(database),
                 "--gpgdir", str(plan_keyring), "--logfile", str(stage / "pacman-plan.log"))
-        progress("Проверка", 50, "Проверяю зависимости Pacman")
+        progress("Check", 50, "Checking Pacman dependencies")
         run(*plan, "-Sy")
         arch_packages = legacy_arch_packages(plan, repos, installed) if from_legacy and not resume else []
         dkms_targets = dkms_header_targets(installed, resume=from_legacy and resume is True)
@@ -1748,21 +1748,21 @@ def migrate(bundle, check, from_legacy=False):
         elif from_legacy:
             report("Verified the reboot into the stock kernel. Phase 2 will update the FurrOS packages.")
         report(f"Verified {url} ({fingerprint}). Explicit unowned conflicts: {len(overwrites)}.")
-        description = (f"Этап 1 из 2. База Arch и штатное ядро ({len(arch_packages)} пакетов)"
-                       if arch_packages else "Этап 2 из 2. Пакеты FurrOS 4.3"
-                       if from_legacy else "Переход с Arch на FurrOS 4.3")
-        progress("Проверка", 100, description)
+        description = (f"Stage 1 of 2. Arch base and standard kernel ({len(arch_packages)} packages)"
+                       if arch_packages else "Stage 2 of 2. FurrOS 4.3 packages"
+                       if from_legacy else "Migrating from Arch to FurrOS 4.3")
+        progress("Check", 100, description)
         if check:
             LOG.info("Preflight passed. No package or configuration changes were made.")
             return
         if GUIDED:
-            answer = input("Начать обновление и создать резервную копию? [д/Н] ")
-            if answer.strip().lower() not in {"д", "да", "y", "yes"}:
+            answer = input("Start the update and create a backup? [y/N] ")
+            if answer.strip().lower() not in {"y", "yes"}:
                 raise Cancelled
-            print(f"🐾 Получаю и проверяю пакеты. В плане {total}. Дождитесь окончания загрузки.", flush=True)
+            print(f"🐾 Fetching and checking packages. {total} in the plan. Wait for the download to finish.", flush=True)
         cache_transaction(config if arch_packages else plan_conf, database, plan_keyring,
                           "-Suu" if arch_packages else "-Su", arch_packages or install_targets, [*ranked, *fallback])
-        progress("Пакеты", 100, "Загрузка завершена")
+        progress("Packages", 100, "Download complete")
         if installed_versions() != installed or Path("/var/lib/pacman/db.lck").exists():
             raise MigrationError("The installed package database changed during preflight. Run the migration again.")
 
@@ -1772,11 +1772,11 @@ def migrate(bundle, check, from_legacy=False):
         verify_boot_scope(esp, save=True)
         if not (STATE / "os-release.before").exists():
             atomic_text(STATE / "os-release.before", migration_identity(False))
-        progress("Копия", 0, "Сохраняю файлы загрузки")
+        progress("Backup", 0, "Saving boot files")
         if GUIDED:
             guided_backup()
         backup_boot(esp)
-        progress("Копия", 100, "Файлы загрузки сохранены")
+        progress("Backup", 100, "Boot files saved")
         copy_once(CONF, "pacman.conf.before")
         copy_once(MIRRORLIST, "furros-mirrorlist.before")
         if from_legacy and esp is not None:
@@ -1787,12 +1787,12 @@ def migrate(bundle, check, from_legacy=False):
         if arch_packages:
             journal = record_transaction("arch", planned, installed, config=saved_config)
             atomic_text(marker, "arch-installing\n")
-            progress("Установка", 0, "Pacman загружает и устанавливает пакеты")
+            progress("Install", 0, "Pacman is downloading and installing packages")
             apply_packages(checked, "-Syyuu", *arch_packages, total=total, keyring=plan_keyring)
             refreshed = installed_versions()
             mark_applied(journal, refreshed)
-            progress("Установка", 100, "Пакеты Arch установлены")
-            progress("Загрузка", 0, "Готовлю штатное ядро и FurrBoot")
+            progress("Install", 100, "Arch packages installed")
+            progress("Boot", 0, "Preparing the standard kernel and FurrBoot")
             atomic_text(marker, "arch-installed\n")
             finish_arch_phase(esp, marker, boot_id, refreshed, saved_config, **boot_args)
             return
@@ -1812,11 +1812,11 @@ def migrate(bundle, check, from_legacy=False):
         journal = record_transaction("release", planned, installed, legacy=from_legacy,
                                      config=saved_config, mirrors=urls, preferences=sorted(configs),
                                      boot_id=boot_id if from_legacy else None, kernel=os.uname().release)
-        progress("Установка", 0, "Pacman загружает и устанавливает пакеты")
+        progress("Install", 0, "Pacman is downloading and installing packages")
         apply_packages(checked, "-Syyu", *arguments, *install_targets, total=total, keyring=plan_keyring)
         refreshed = installed_versions()
         mark_applied(journal, refreshed)
-        progress("Установка", 100, "Пакеты FurrOS установлены")
+        progress("Install", 100, "FurrOS packages installed")
         finish_release(esp, from_legacy, refreshed, journal, **boot_args)
 
 
@@ -1881,10 +1881,10 @@ def offer_report(log_path):
     if not GUIDED or not sys.stdin.isatty():
         return
     try:
-        answer = input("🐾 Подготовить журнал ошибки для разработчиков? [д/Н] ")
+        answer = input("🐾 Prepare an error log for the developers? [y/N] ")
     except (EOFError, KeyboardInterrupt):
         return
-    if answer.strip().lower() not in {"д", "да", "y", "yes"}:
+    if answer.strip().lower() not in {"y", "yes"}:
         return
 
     report_path = log_path
@@ -1911,11 +1911,11 @@ with tempfile.NamedTemporaryFile(
             report_path = Path(account.pw_dir) / Path(result.stdout.strip()).name
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         LOG.warning("Could not export a copy of the migration log: %s", error)
-        print("Не удалось скопировать отчёт в домашнюю папку. Ниже путь к исходному журналу.")
+        print("Could not copy the report to your home folder. The path to the original log is below.")
 
-    print(f"   Файл: {report_path}\n"
-          "   Проверьте содержимое и уберите личные данные перед публикацией.\n"
-          "   Создайте обращение и прикрепите файл к задаче на GitHub:\n"
+    print(f"   File: {report_path}\n"
+          "   Check the contents and remove personal data before publishing.\n"
+          "   Create an issue on GitHub and attach the file to it:\n"
           "   https://github.com/FurrOS-linux/FurrOS/issues/new?title=FurrOS%20migration%20error")
 
 
@@ -1936,7 +1936,7 @@ def main():
         stream, handler = create_log()
     except (MigrationError, OSError) as error:
         parser.exit(1, f"Could not open a migration log: {error}\n")
-    print(f"🐾 FurrOS · переход на 4.3\n   Журнал: {stream.name}" if GUIDED
+    print(f"🐾 FurrOS · migrating to 4.3\n   Log: {stream.name}" if GUIDED
           else f"Migration log: {stream.name}", flush=True)
     operation = "inspection" if args.inspect else "preflight" if args.check else "migration"
     LOG.info("Started %s on %s (%s)", operation, os.uname().release, os.uname().machine)
@@ -1955,7 +1955,7 @@ def main():
         return 0
     except Cancelled:
         LOG.info("Migration cancelled before package download")
-        print("🐾 Обновление отменено. Пакеты не изменены.")
+        print("🐾 Update canceled. No packages were changed.")
         return 21
     except (MigrationError, OSError, ValueError, KeyError, EOFError) as error:
         LOG.exception("Migration stopped")

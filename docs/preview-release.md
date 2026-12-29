@@ -1,54 +1,54 @@
-# Архив подготовки предрелиза FurrOS 4.6
+# Archive: preparing the FurrOS 4.6 prerelease
 
-Для текущего выпуска используйте [порядок сборки и проверки 4.7](4.7.md#контроль-сборки). Старые задания и имена файлов ниже относятся к архивному процессу.
+For the current release, use the [4.7 build and check procedure](4.7.md#build-checks). The old jobs and file names below belong to the archived process.
 
-> Архивная инструкция для серии 4.6. Для [кандидата Arch 4.7](4.7.md) изменились набор образов, манифест и порядок проверки.
+> Archived instructions for the 4.6 series. The image set, manifest and check procedure have changed for the [Arch 4.7 candidate](4.7.md).
 
-Публикация предназначена для кандидата `v1.0-beta.4.6-rcN` с флагом **Pre-release**. Ветка `main` и тег должны указывать на один проверенный коммит. Не перемещайте существующие теги. Стабильный выпуск остаётся доступен как Latest.
+Publishing is meant for a `v1.0-beta.4.6-rcN` candidate with the **Pre-release** flag. The `main` branch and the tag must point to the same verified commit. Do not move existing tags. The stable release remains available as Latest.
 
-## Сборка
+## Building
 
-1. Выберите новый номер RC в `tools/migration/preview-tag` до сборки пакетов. Зафиксируйте значения `VERSION`, версий обеих программ Rust, версий пакетов и `SOURCE_DATE_EPOCH`. Все промежуточные каталоги, виртуальные диски, ключи и кэши храните вне Git.
-2. Соберите пакеты и образы Arch Lite, Arch Offline и Ubuntu по [инструкции](../BUILD.md). Для каждого дистрибутива используйте его менеджер пакетов. Подтвердите подписи баз и пакетов, проверьте содержимое Live и установленной системы. Убедитесь, что исполняемый файл Центра управления входит в `furros-branding`.
-3. Подготовьте подписанные исходные наборы Arch и оба репозитория обновлений. `tools/update_feeds.py ARCH_DIR APT_DIR NEW_DIR` проверяет метаданные и формирует списки файлов. Сверьте `tools/arch-inputs-1.0-beta.4.6.json` и `tools/update-assets-1.0-beta.4.6.json` с итоговыми байтами. Для Lite и Offline нужны отдельные архивы сборки даже при одинаковых версиях пакетов.
-4. Подпишите полные ISO ключом проекта. Из каталога с ISO, `.sha256` и `.sig` соберите части командой ниже. Пути заданы переменными. Каталог `ASSETS` и файл `PINS` должны быть новыми.
+1. Choose a new RC number in `tools/migration/preview-tag` before building the packages. Record the values of `VERSION`, the versions of both Rust programs, the package versions and `SOURCE_DATE_EPOCH`. Keep all intermediate directories, virtual disks, keys and caches outside Git.
+2. Build the packages and the Arch Lite, Arch Offline and Ubuntu images by following the [instructions](../BUILD.md). Use each distribution's own package manager. Confirm the signatures of the databases and packages, and check the contents of Live and of the installed system. Make sure the Control Center executable is included in `furros-branding`.
+3. Prepare the signed Arch source sets and both update repositories. `tools/update_feeds.py ARCH_DIR APT_DIR NEW_DIR` checks the metadata and generates the file lists. Compare `tools/arch-inputs-1.0-beta.4.6.json` and `tools/update-assets-1.0-beta.4.6.json` with the final bytes. Lite and Offline need separate build archives even when the package versions are the same.
+4. Sign the complete ISOs with the project key. From the directory with the ISOs, `.sha256` and `.sig` files, assemble the parts with the command below. The paths are set in variables. The `ASSETS` directory and the `PINS` file must be new.
 
 ~~~bash
 python3 tools/stage_preview.py "$BUNDLE" "$ASSETS" --keyring "$ISO_KEYRING" \
   --tag "$(cat tools/migration/preview-tag)" --manifest "$PINS"
 ~~~
 
-Сверьте новый список с `tools/images-1.0-beta.4.6.json` и обновите его перед сборкой EXE. Он содержит размеры, SHA-256 образов и частей, а также контрольные фрагменты для проверки зеркал.
+Compare the new list with `tools/images-1.0-beta.4.6.json` and update it before building the EXE. It contains the sizes and SHA-256 of the images and parts, and control samples for checking the mirrors.
 
-5. [Соберите единый загрузчик](../BUILD.md#загрузчик-для-windows) и `FurrOS-Migrate-to-4.6.sh`. Название загрузчика в выпуске должно быть `FurrOS-Downloader-4.3.2.1-4.6.exe`. Для мигратора требуется ранее проверенный архив перехода на 4.3, его отдельная подпись и открытый ключ. Для новой версии подпишите конечные байты обеих программ ключом ISO. При использовании SignPath сначала завершите подпись Authenticode, затем рассчитывайте хеши и создавайте отдельные подписи GPG.
+5. [Build the combined downloader](../BUILD.md#windows-downloader) and `FurrOS-Migrate-to-4.6.sh`. The downloader in the release must be named `FurrOS-Downloader-4.3.2.1-4.6.exe`. The migrator needs the previously verified 4.3 migration archive, its detached signature and the public key. For a new version, sign the final bytes of both programs with the ISO key. When using SignPath, finish Authenticode signing first, then calculate the hashes and create the detached GPG signatures.
 
 ~~~bash
 bash tools/migration/build-46.sh "$MIGRATION_43" "$ASSETS/FurrOS-Migrate-to-4.6.sh"
 ~~~
 
-## Проверка до выгрузки
+## Checks before uploading
 
-В `ASSETS` положите части всех трёх ISO, контрольные суммы и подписи полных образов, файлы обоих репозиториев и архивы Arch. Для EXE и скрипта положите сам файл, `.sha256` и `.sig`. Подкаталоги, пустые файлы, ссылки и посторонние файлы отклоняются. Отчёт сохраните отдельно.
+Put the parts of all three ISOs, the checksums and signatures of the complete images, the files of both repositories and the Arch archives in `ASSETS`. For the EXE and the script, add the file itself, `.sha256` and `.sig`. Subdirectories, empty files, links and unrelated files are rejected. Save the report separately.
 
 ~~~bash
 python3 tools/verify_preview_stage.py "$ASSETS" --report "$REPORT"
 ~~~
 
-Проверка сверяет хеши обновлений с файлом выпуска, проверяет подписи программ и читает каждый ISO из частей по порядку, без запуска или монтирования. По завершении она выводит команду миграции с точным тегом и SHA-256. Ссылка заработает после публикации.
+The check compares the update hashes with the release file, checks the program signatures and reads each ISO from its parts in order, without starting or mounting it. When finished, it prints the migration command with the exact tag and SHA-256. The link will work after publication.
 
-Проверяйте установку на чистом виртуальном диске и рядом с тестовым NTFS. Сохраняйте журналы и сверяйте контрольные данные на ESP и NTFS после загрузки без ISO. Для проверки Windows нужен отдельный стенд с установленной системой. Фиксируйте отдельно результаты загрузки Live, установки, первого входа, повторного обновления и проверки загрузчика.
+Test installation on a clean virtual disk and next to test NTFS. Save the logs and compare the control data on the ESP and NTFS after booting without the ISO. Testing Windows requires a separate setup with the system installed. Record the results of booting Live, installing, the first login, repeating the update and checking the bootloader separately.
 
-## Проверка зеркал обновлений
+## Checking the update mirrors
 
-Подготовьте каталог `repo/1.0-beta.4.6` через `tools/update_feeds.py`. Сначала раздайте каталог на стенде. Убедитесь, что все файлы этого кандидата доступны целиком. Старые каналы продолжают отдавать свои версии, пока не принято отдельное решение о переходе.
+Prepare the `repo/1.0-beta.4.6` directory with `tools/update_feeds.py`. Serve the directory on a test setup first. Make sure all files of this candidate are fully available. The old channels keep serving their own versions until a separate decision is made to migrate them.
 
 ~~~bash
 python3 tools/verify_update_mirrors.py --local-port 8080
 ~~~
 
-Для перевода пользователей Arch на обычный `furros-update` одного нового каталога недостаточно. В старом списке серверов должен первым отвечать источник с полным набором пакетов 4.6. Если первым идёт закреплённый выпуск GitHub, смените канал через единый скрипт. Системы Ubuntu 4.5 с локальным APT также требуют подключения канала.
+A new directory alone is not enough to move Arch users over with the regular `furros-update`. The first source to respond in the old server list must have the complete set of 4.6 packages. If a pinned GitHub release comes first, change the channel with the single script. Ubuntu 4.5 systems with local APT also need the channel to be connected.
 
-Старый ISO может установить локальную базу pacman с датой новее серверной. Две разные базы из воспроизводимых архивов также могут получить одну дату. При условном запросе сервер иногда возвращает `304` для старой базы и `200` для новой подписи. В такой паре подпись справедливо отклоняется. Для изменяемых индексов и их подписей в существующем блоке Nginx отключите условную выдачу. Сохраните действующие ограничения доступа и настройки заголовков. Пример для выделенного узла с корнем в каталоге над `repo` приведён ниже.
+An old ISO may install a local pacman database with a newer date than the server's. Two different databases from reproducible archives may also end up with the same date. For a conditional request, the server sometimes returns `304` for the old database and `200` for the new signature. The signature of such a pair is rightly rejected. Turn off conditional responses for the mutable indexes and their signatures in the existing Nginx block. Keep the current access restrictions and header settings. Below is an example for a dedicated host whose root is the directory above `repo`.
 
 ~~~nginx
 location ~ ^/repo/(?:1\.0-beta\.4(?:\.[0-9]+)*/)?x86_64/furros\.(?:db|files)(?:\.sig)?$ {
@@ -59,32 +59,32 @@ location ~ ^/repo/(?:1\.0-beta\.4(?:\.[0-9]+)*/)?x86_64/furros\.(?:db|files)(?:\
 }
 ~~~
 
-Даже при ответе `200` libcurl может отбросить индекс по дате `Last-Modified`, если локальная база новее. Поэтому для четырёх файлов индексов и подписей зеркала убирают и этот заголовок. На стенде переключите только тестовый путь R4b на полный проверенный каталог Arch. Команда ниже сверяет байты с манифестом и отправляет условные запросы с датой клиента.
+Even with a `200` response, libcurl may discard an index based on its `Last-Modified` date if the local database is newer. The mirrors therefore also remove this header for the four index and signature files. On the test setup, switch only the R4b test path to the complete verified Arch directory. The command below compares the bytes with the manifest and sends conditional requests with the client's date.
 
 ~~~bash
 python3 tools/verify_update_mirrors.py --local-port 8080 --rollout 1.0-beta.4.3.2.1
 ~~~
 
-Повторите для каждого переводимого пути. При обновлении `furros-mirrorlist` может переключить систему на `/repo/x86_64`. Если этот адрес отдаёт 404 или старые данные, первый запуск `furros-update` установит новую версию, а следующий завершится ошибкой или получит старый индекс. Поэтому `--rollout` проверяет и выбранный путь, и `/repo/x86_64`. Вариант `--rollout rolling` проверяет только общий путь. До согласованной смены общего канала для 4.6 используйте отдельный адрес и единый скрипт перехода. Публикуйте полный каталог одной операцией и сохраняйте предыдущую версию для отката. На каждом зеркале очистите кэш именно этих индексов и подписей, включая CDN. Проверьте уже опубликованный канал командой `python3 tools/verify_update_mirrors.py`. Без параметров она скачивает все пакеты с трёх зеркал. Для быстрой проверки доступны `--metadata-only` и `--host furros.xyz`. Отключать проверку подписей pacman нельзя.
+Repeat this for each path being moved. During an update, `furros-mirrorlist` may switch the system to `/repo/x86_64`. If that address returns 404 or old data, the first run of `furros-update` installs the new version, but the next one fails or gets the old index. That is why `--rollout` checks both the chosen path and `/repo/x86_64`. The `--rollout rolling` option checks only the shared path. Until the change of the shared channel for 4.6 is approved, use a separate address and the single migration script. Publish the complete directory in one operation and keep the previous version for rollback. On each mirror, clear the cache of exactly these indexes and signatures, including the CDN. Check the published channel with `python3 tools/verify_update_mirrors.py`. Without parameters it downloads all packages from three mirrors. For a quick check, use `--metadata-only` and `--host furros.xyz`. Never disable pacman signature checking.
 
-## Мониторинг образов
+## Monitoring the images
 
-Сначала проверьте все три ISO на каждом зеркале. Сервис сверяет размеры и SHA-256 трёх участков каждого образа. Полную проверку ISO проводите отдельно.
+First check all three ISOs on every mirror. The service compares the sizes and the SHA-256 of three sections of each image. Do a full ISO check separately.
 
-1. Установите `tools/mirror_status.py` как `/usr/local/lib/furros-status.py`, проверенный манифест `tools/images-1.0-beta.4.6.json` как `/usr/local/lib/furros-images-4.6.json`. Обновите юнит из `tools/monitor/furros-status.service`.
-2. Выполните `systemctl daemon-reload` и `systemctl start furros-status.service`. Проверьте страницу статуса. В таблице должны быть две стабильные сборки и три образа 4.6 RC2 с результатами по каждому домену.
-3. Проверьте ссылки установщика и сайта. Убирать образы прежнего предрелиза можно после переключения ссылок. Сохраните репозитории пакетов, необходимые уже установленным системам.
+1. Install `tools/mirror_status.py` as `/usr/local/lib/furros-status.py` and the verified manifest `tools/images-1.0-beta.4.6.json` as `/usr/local/lib/furros-images-4.6.json`. Update the unit from `tools/monitor/furros-status.service`.
+2. Run `systemctl daemon-reload` and `systemctl start furros-status.service`. Check the status page. The table must show two stable builds and three 4.6 RC2 images with results for each domain.
+3. Check the installer and website links. You can remove the images of the previous prerelease after the links are switched. Keep the package repositories that installed systems still need.
 
-## Публикация на GitHub
+## Publishing on GitHub
 
-1. После тестов подпишите коммит и тег. Создайте черновик предрелиза, загрузите проверенные файлы и добавьте команду миграции из отчёта в описание без изменений. Проверьте название, список изменений, ограничения и все ссылки.
-2. Из пустой папки запустите `python3 /path/to/tools/publish_preview.py DRAFT_ID COMMIT_SHA`. Проверьте сформированный `FurrOS-preview.json` и подпишите его ключом ISO. Загрузите файл и `FurrOS-preview.json.sig` в тот же черновик. Закрытый ключ остаётся вне CI.
-3. Дождитесь успешного завершения всех проверок для текущего коммита `main`. Запустите **Publish signed FurrOS preview** с числовым ID черновика. Для автоматического запуска после последней проверки можно заранее задать `FURROS_PREVIEW_DRAFT_ID`. После публикации очистите переменную.
-4. Подтвердите доступ без авторизации, выбор обеих версий в EXE, загрузку каждого ISO и получение подписанных обновлений со всех заявленных источников. Работа со старым каналом проверяется отдельно. Замена файлов, описания, тега или коммита требует повторной проверки и подписи.
+1. After testing, sign the commit and the tag. Create a draft prerelease, upload the verified files and add the migration command from the report to the description unchanged. Check the title, changelog, limitations and all links.
+2. From an empty folder, run `python3 /path/to/tools/publish_preview.py DRAFT_ID COMMIT_SHA`. Check the generated `FurrOS-preview.json` and sign it with the ISO key. Upload the file and `FurrOS-preview.json.sig` to the same draft. The private key stays outside CI.
+3. Wait until all checks for the current `main` commit finish successfully. Run **Publish signed FurrOS preview** with the numeric ID of the draft. To start automatically after the last check, you can set `FURROS_PREVIEW_DRAFT_ID` in advance. Clear the variable after publishing.
+4. Confirm access without signing in, the selection of both versions in the EXE, the download of each ISO and that signed updates arrive from every listed source. Operation with the old channel is checked separately. Replacing files, the description, the tag or the commit requires checking and signing again.
 
-## Доверенная подпись в Windows
+## Trusted signing on Windows
 
-Первый переход с тестовой подписи выполняется вручную. После выдачи сертификата настройте защищённое окружение `windows-combined-release`, секрет `SIGNPATH_API_TOKEN` и переменную `COMBINED_PUBLISHER_SHA256` со значением SHA-256 DER сертификата издателя в нижнем регистре. Тег `downloader-combined/vX.Y.Z` должен совпадать с `src/downloader/VERSION.combined`. Автообновление требует действительной подписи и совпадения отпечатка. При замене сертификата понадобится ручной переход.
+The first move away from the test signature is done by hand. Once the certificate is issued, set up the protected `windows-combined-release` environment, the `SIGNPATH_API_TOKEN` secret and the `COMBINED_PUBLISHER_SHA256` variable containing the SHA-256 of the publisher certificate's DER in lowercase. The `downloader-combined/vX.Y.Z` tag must match `src/downloader/VERSION.combined`. Automatic updating requires a valid signature and a matching fingerprint. If the certificate is replaced, a manual move will be needed.
 ## Automatic ISO mirror sync
 
 The Arch and Ubuntu ISO workflows attach the 700 MiB shards and checksums as

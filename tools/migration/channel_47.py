@@ -44,7 +44,7 @@ def route(text, interrupted, complete):
     fields = old.release(text)
     bases = fields.get("ID_LIKE", "").split()
     if "ubuntu" in bases or (bases and "arch" not in bases and fields.get("ID") != "arch"):
-        raise ValueError("Этот выпуск предназначен только для FurrOS Arch.")
+        raise ValueError("This release is only for FurrOS Arch.")
     if fields.get("ID") == "furros" and fields.get("VERSION_ID") == TARGET and "arch" in bases:
         return "current"
     stage = guided.stage(text, interrupted, complete, False)
@@ -52,7 +52,7 @@ def route(text, interrupted, complete):
         return "arch"
     if stage in ("legacy", "r4") and not (interrupted and not complete) and old.early_native(fields):
         return "arch"
-    require(stage == "legacy", "Не подтверждены владельцы системных файлов. Сначала проверьте pacman -Dk.")
+    require(stage == "legacy", "The owners of system files are not confirmed. Check pacman -Dk first.")
     return "legacy"
 
 
@@ -63,27 +63,27 @@ def local_packages():
 
 def verified_install(version, packages):
     require(old.ordinary(old.BRAND) and old.BRAND.read_text().strip() == version,
-            "Версия в build-version не совпадает с os-release.")
+            "The version in build-version does not match os-release.")
     require(old.ordinary(old.ARCH_TRUST) and old.ARCH_TRUST.read_text().strip().upper() == f"{old.SIGNER}:4:"
-            and old.ordinary(old.ARCH_KEY), "Проверьте установленный ключ репозитория FurrOS.")
-    require(old.ordinary(UPDATER) and os.access(UPDATER, os.X_OK), "Нет штатного furros-update.")
+            and old.ordinary(old.ARCH_KEY), "Check the installed FurrOS repository key.")
+    require(old.ordinary(UPDATER) and os.access(UPDATER, os.X_OK), "The standard furros-update is missing.")
     if version != TARGET:
         require(old.BASE_PACKAGES <= packages.keys() and old.lines(PACMAN, "-Qqo", str(UPDATER)) == ["furros-branding"],
-                "Не удалось подтвердить пакеты исходной версии.")
+                "Could not confirm the packages of the original version.")
         return
     for path, name in OWNERS.items():
         if name in {"furros-control-center", "furros-report"} and "furros-branding" not in packages:
             continue
         require(name in packages and old.ordinary(path) and old.lines(PACMAN, "-Qqo", str(path)) == [name],
-                f"Проверьте файл {path} и пакет {name}.")
+                f"Check file {path} and package {name}.")
     if "furros-branding" in packages:
         require(channel.SPLIT_PACKAGES - {"furros-desktop"} <= packages.keys(),
-                "Переход не завершён. Проверьте пакеты FurrOS и журнал pacman.")
+                "The migration is not complete. Check the FurrOS packages and the pacman log.")
     # A successful transaction does not imply a successful package scriptlet.
     # Check the effective trust database with the helper in the signed migrator.
     trust = subprocess.run(["/usr/bin/python3", "-I", str(HERE / "update_keys.py")])
     require(trust.returncode == 0,
-            "Не удалось подтвердить ключи pacman. Выполните furros-update --verify-keys и проверьте журнал.")
+            "Could not confirm the pacman keys. Run furros-update --verify-keys and check the log.")
 
 
 def verify_target(url, work, packages):
@@ -98,24 +98,24 @@ def verify_target(url, work, packages):
     core = channel.require_split(index)
     for name in sorted(channel.SPLIT_PACKAGES.intersection(packages)):
         require(channel.compare_version("arch", index[name]["%VERSION%"], packages[name]) >= 0,
-                f"Версия {name} на зеркале старее установленной.")
+                f"The version of {name} on the mirror is older than the installed one.")
     filename = core["%FILENAME%"]
     package = work / filename
     signature = work / (filename + ".sig")
     old.fetch(url + "/" + filename, package, limit=32 * 1024 * 1024)
     require(hashlib.sha256(package.read_bytes()).hexdigest() == core["%SHA256SUM%"],
-            "Хеш furros-core не совпал с подписанным индексом.")
+            "The furros-core hash does not match the signed index.")
     old.fetch(url + "/" + filename + ".sig", signature)
     old.verify(old.ARCH_KEY, [signature, package])
     require(old.lines("/usr/bin/bsdtar", "-xOf", str(package), "usr/share/furros/build-version") == [TARGET],
-            "В подписанном пакете указана другая версия системы.")
+            "The signed package specifies a different system version.")
     return hashlib.sha256(db.read_bytes()).hexdigest()
 
 
 def sources():
     configured, before = channel.managed_arch()
-    require(before and configured, "Проверьте подписи и источники [furros]. Пользовательские настройки сохранены.")
-    require(not (old.SYNC.parent / "db.lck").exists(), "Завершите другую операцию pacman.")
+    require(before and configured, "Check the signatures and [furros] sources. Custom settings were kept.")
+    require(not (old.SYNC.parent / "db.lck").exists(), "Finish the other pacman operation.")
     subprocess.run([PACMAN, "-Dk"], check=True, timeout=60)
     return configured, before
 
@@ -126,11 +126,11 @@ def choose(packages):
         try:
             with tempfile.TemporaryDirectory(dir="/var/tmp") as tmp:
                 digest = verify_target(url, Path(tmp), packages)
-                print("Подтверждена подпись 4.7 ·", url, digest, flush=True)
+                print("4.7 signature confirmed ·", url, digest, flush=True)
                 return url
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             errors.append(f"{url} — {error}")
-    raise RuntimeError("Нет проверенного источника 4.7.\n" + "\n".join(errors))
+    raise RuntimeError("There is no verified 4.7 source.\n" + "\n".join(errors))
 
 
 def connect(before, first):
@@ -144,7 +144,7 @@ def connect(before, first):
         old.atomic(backup, None, before[old.ARCH_LIST])
     else:
         require(saved == before[old.ARCH_LIST] or set(before[old.ARCH_LIST].splitlines())
-                == set(after[old.ARCH_LIST].splitlines()), f"Проверьте предыдущую копию {backup}.")
+                == set(after[old.ARCH_LIST].splitlines()), f"Check the previous copy {backup}.")
     channel.activate(before, after)
     return after
 
@@ -158,7 +158,7 @@ def update(before, version, packages, first):
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise RuntimeError("Уже идёт системное обновление. Дождитесь его завершения.") from None
+            raise RuntimeError("A system update is already running. Wait for it to finish.") from None
         apply_locked(before, version, packages, first, fd)
     finally:
         os.close(fd)
@@ -173,16 +173,16 @@ def run_updater(fd):
 
 def apply_locked(before, version, packages, first, fd):
     require(sources()[1] == before and old.installed("arch") == version and local_packages() == packages,
-            "Система изменилась во время проверки. Повторите запуск.")
+            "The system changed during the check. Run this again.")
     baseline = old.package_state("arch")
     STATE.mkdir(mode=0o700, exist_ok=True)
-    require(not PENDING.is_symlink(), "Проверьте состояние перехода.")
+    require(not PENDING.is_symlink(), "Check the migration state.")
     PENDING.touch(mode=0o600)
     after = connect(before, first)
     try:
-        require(channel.managed_arch()[1] == after, "pacman не подхватил список зеркал.")
+        require(channel.managed_arch()[1] == after, "pacman did not pick up the mirror list.")
         run_updater(fd)
-        require(old.release(old.OS_RELEASE.read_text()).get("VERSION_ID") == TARGET, "Переход ещё не завершён.")
+        require(old.release(old.OS_RELEASE.read_text()).get("VERSION_ID") == TARGET, "The migration is not complete yet.")
         verified_install(TARGET, local_packages())
         sources()
     except BaseException:
@@ -190,76 +190,76 @@ def apply_locked(before, version, packages, first, fd):
             if after != before:
                 channel.activate(after, before)
             PENDING.unlink()
-            print("Прежние источники сохранены.", file=sys.stderr)
+            print("The previous sources were kept.", file=sys.stderr)
         else:
-            print("Пакеты изменились. Проверьте furros-update --status и повторите команду.", file=sys.stderr)
+            print("Packages have changed. Check furros-update --status and repeat the command.", file=sys.stderr)
         raise
     PENDING.unlink()
-    print("Установлена FurrOS 4.7. Перезагрузитесь. Следующие обновления — furros-update.")
-    print("После перезагрузки проверьте ключи и загрузку командами "
-          "furros-update --verify-keys и furros-update --verify-boot.")
+    print("FurrOS 4.7 is installed. Reboot. For future updates, use furros-update.")
+    print("After rebooting, check the keys and boot with "
+          "furros-update --verify-keys and furros-update --verify-boot.")
 
 
 def migrate(check):
     complete = guided.JOURNAL / "guided-complete"
     previous = STATE / "4.2" / "legacy-boot"
     require(not previous.is_symlink() and (not previous.exists() or previous.read_text().strip() == "complete"),
-            "Сначала завершите начатый переход загрузчика 4.2.")
+            "Finish the started 4.2 bootloader migration first.")
     text = old.OS_RELEASE.read_text()
     action = route(text, guided.JOURNAL.exists(), old.ordinary(complete) and complete.read_text().strip() == "4.3")
     boot_id = BOOT.read_text().strip()
     require(boot_id and not any(g.is_symlink() or g.is_file() and g.read_text().strip() == boot_id
                                 for g in (GUARD, guided.GUARD, guided.PREVIOUS_GUARD)),
-            "Сначала перезагрузитесь, затем повторите ту же команду.")
+            "Reboot first, then repeat the same command.")
     if action == "legacy":
         script = HERE / "legacy.sh"
-        require(hashlib.sha256(script.read_bytes()).hexdigest() == LEGACY_SHA256, "Неверная сумма компонента перехода.")
-        print("Подготовка загрузчика старой системы для перехода на 4.7.", flush=True)
+        require(hashlib.sha256(script.read_bytes()).hexdigest() == LEGACY_SHA256, "Wrong checksum of the migration component.")
+        print("Preparing the old system's bootloader for the migration to 4.7.", flush=True)
         guided.execute(["/usr/bin/bash", str(script)] + (["--check"] if check else []), "legacy", "4.3")
         if not check:
             STATE.mkdir(mode=0o700, exist_ok=True)
             old.atomic(GUARD, old.existing(GUARD), (boot_id + "\n").encode())
-            print("Перезагрузитесь и повторите эту команду. Если нужен штатный Linux, выберите Other kernels → Standard kernel (linux).")
+            print("Reboot and repeat this command. If the standard Linux kernel is required, choose Other kernels → Standard kernel (linux).")
         return
     version = old.release(text)["VERSION_ID"]
     packages = local_packages()
     verified_install(version, packages)
     if action == "current":
         if PENDING.exists():
-            require(not PENDING.is_symlink(), "Проверьте состояние перехода.")
-            print("Осталась проверка предыдущего перехода. Выполните furros-update --status.")
+            require(not PENDING.is_symlink(), "Check the migration state.")
+            print("Only the check of the previous migration remains. Run furros-update --status.")
             if not check:
                 subprocess.run([str(UPDATER)], check=True)
                 verified_install(TARGET, local_packages())
                 PENDING.unlink()
         else:
-            print("Установлена FurrOS 4.7. Используйте furros-update.")
+            print("FurrOS 4.7 is installed. Use furros-update.")
         return
     _, before = sources()
     first = choose(packages)
     if "nvidia-580xx-utils" in packages:
-        print("Обнаружена NVIDIA 580xx. Совместимость с Xorg будет проверена перед заменой пакетов.")
+        print("NVIDIA 580xx detected. Compatibility with Xorg will be checked before packages are replaced.")
     if check:
-        print("Проверка завершена. Пакеты и список зеркал не изменены.")
+        print("Check complete. The packages and mirror list were not changed.")
         return
-    require(input("Сохраните важные файлы. Для перехода на 4.7 введите 4.7: ").strip() == "4.7", "Отменено.")
+    require(input("Save your important files. To migrate to 4.7, type 4.7: ").strip() == "4.7", "Canceled.")
     update(before, version, packages, first)
 
 
 def main(args):
-    require(args in ([], ["--check"]), "Допустим только параметр --check.")
+    require(args in ([], ["--check"]), "Only the --check option is allowed.")
     require("systemd.volatile=overlay" not in Path("/proc/cmdline").read_text().split(),
-            "Временный снимок. Сохраните файлы отдельно и выберите обычный пункт FurrOS в меню загрузки.")
+            "Temporary snapshot. Save your files separately and choose the regular FurrOS entry in the boot menu.")
     require(os.geteuid() == 0 and os.uname().machine == "x86_64" and not STATE.is_symlink()
             and not Path("/run/archiso").exists() and not Path("/usr/share/furros/ubuntu-live").exists(),
-            "Запустите через sudo в установленной FurrOS Arch x86_64.")
+            "Run this with sudo on an installed FurrOS Arch x86_64.")
     import fcntl
     with open("/run/furros-migration.lock", "a", opener=lambda path, flags:
               os.open(path, flags | os.O_NOFOLLOW, 0o600)) as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise RuntimeError("Другой экземпляр мигратора уже запущен.") from None
+            raise RuntimeError("Another instance of the migrator is already running.") from None
         migrate("--check" in args)
 
 
@@ -267,4 +267,4 @@ if __name__ == "__main__":
     try:
         main(sys.argv[1:])
     except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError) as error:
-        sys.exit(f"Переход на 4.7 остановлен. {error}")
+        sys.exit(f"Migration to 4.7 stopped. {error}")

@@ -149,7 +149,7 @@ fn main() {
     }
     if mode == "--live-resize" {
         if let Err(e) = volumes::live_resize::start() {
-            eprintln!("Остановка. Проверь разметку перед повтором. {e}\nEnter — закрыть");
+            eprintln!("Stopped. Check the partitions before retrying. {e}\nPress Enter to close");
             let _ = std::io::stdin().read_line(&mut String::new());
             std::process::exit(1)
         }

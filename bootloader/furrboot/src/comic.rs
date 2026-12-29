@@ -54,7 +54,7 @@ pub fn halftone(cv: &mut Canvas, p: &Panel, inset: f32, col: Rgba, step: f32, ma
     }
 }
 
-/// The sound-effect burst ("БАХ!" star) used for the countdown.
+/// The sound-effect burst ("BANG!" star) used for the countdown.
 pub fn burst(cv: &mut Canvas, cx: f32, cy: f32, r: f32, fill: Rgba, ink: Rgba, rot: f32) {
     let n = 14;
     let mut out: Vec<(f32, f32)> = Vec::with_capacity(n * 2);
@@ -77,7 +77,7 @@ pub fn wrap(cv: &Canvas, f: &mut Fonts, face: Face, size: f32, text: &str, max_w
     let mut lines = Vec::new();
     for para in text.split('\n') {
         let mut cur = String::new();
-        // a one-letter word (RU и/в/с/к, PL i/w/z, ES y/a/o) never ends a line: it goes down with the next word
+        // a one-letter word (Russian and others, PL i/w/z, ES y/a/o) never ends a line: it goes down with the next word
         let mut tokens: Vec<String> = Vec::new();
         let mut glue = false;
         for w in para.split(' ') {

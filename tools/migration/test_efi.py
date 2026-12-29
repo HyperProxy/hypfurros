@@ -55,7 +55,7 @@ class FirmwareBootRecordsTests(unittest.TestCase):
             prompt.assert_not_called()
             migrate.offer_boot_once(selection, True)
         run.assert_not_called()
-        with (patch("builtins.input", return_value="да"),
+        with (patch("builtins.input", return_value="yes"),
               patch.object(migrate, "firmware_boot_records", side_effect=[
                   records + "\nBootNext: 0001", records, "BootNext: 0002\n" + records])):
             with self.assertRaises(migrate.MigrationError):

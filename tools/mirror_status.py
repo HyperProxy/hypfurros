@@ -87,7 +87,7 @@ def main(folder, manifest=MANIFEST):
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         results = dict(zip(pairs, pool.map(lambda pair: probe(pair, images, samples), pairs)))
     when = datetime.datetime.now(datetime.timezone.utc)
-    state = {"ok": "Проверка пройдена", "full": "Только целиком", "bad": "Ошибка", "mismatch": "Содержимое отличается"}
+    state = {"ok": "Passed", "full": "Whole file only", "bad": "Error", "mismatch": "Contents differ"}
     rows = ""
     for label in images:
         rows += "<tr><th>" + html.escape(label) + "</th>"
@@ -96,19 +96,19 @@ def main(folder, manifest=MANIFEST):
             rows += f'<td class="{value}">{state[value]}</td>'
         rows += "</tr>"
     header = "".join(f"<th>{host}</th>" for host in HOSTS)
-    page = """<!doctype html><html lang="ru"><meta charset="utf-8">
+    page = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="300"><title>Зеркала FurrOS</title>
+<meta http-equiv="refresh" content="300"><title>FurrOS mirrors</title>
 <style>body{background:#21151e;color:#ffeef4;font:16px/1.6 system-ui;margin:7vh auto;padding:0 5%;max-width:950px}
 h1{font-size:clamp(28px,5vw,44px);margin:0}section{overflow:auto}table{width:100%;border-spacing:0;text-align:left;background:#30202b;border-radius:16px}
 td,th{padding:16px;border-bottom:1px solid #55384a;white-space:nowrap}p{color:#d7c3d0}.ok{color:#84f2df}.bad,.mismatch{color:#ff92aa}.full{color:#ffdb93}</style>
-<h1>Зеркала FurrOS</h1>""" + f"""
-<p id="time">Последняя проверка {when:%d.%m.%Y %H:%M} UTC · интервал 5 минут</p>
-<section><table><thead><tr><th>Образ</th>{header}</tr></thead><tbody>{rows}</tbody></table></section>
-<p>Сверяем размер ISO и SHA-256 трёх участков по 4 КиБ с эталонным образом.
-«Только целиком» означает, что зеркало проигнорировало запрос части файла.
-Полный SHA-256 сверяет загрузчик после скачивания.</p>
-<script>if(Date.now() - {int(when.timestamp()*1000)} > 720000) document.getElementById('time').prepend('Данные устарели · ')</script></html>"""
+<h1>FurrOS mirrors</h1>""" + f"""
+<p id="time">Last check {when:%Y-%m-%d %H:%M} UTC · every 5 minutes</p>
+<section><table><thead><tr><th>Image</th>{header}</tr></thead><tbody>{rows}</tbody></table></section>
+<p>We compare the ISO size and the SHA-256 of three 4 KiB sections with the reference image.
+"Whole file only" means the mirror ignored a request for part of the file.
+The downloader checks the full SHA-256 after downloading.</p>
+<script>if(Date.now() - {int(when.timestamp()*1000)} > 720000) document.getElementById('time').prepend('Data is out of date · ')</script></html>"""
     temp = folder / ".status.tmp"
     temp.write_text(page, encoding="utf-8")
     os.replace(temp, folder / "index.html")

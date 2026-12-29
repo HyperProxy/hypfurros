@@ -45,17 +45,17 @@ set -euo pipefail
 
 case "${1:-}" in
     --help|-h)
-        printf '%s\n' '🐾 FurrOS · переход на 4.3' \
-            "Запуск: bash ${0##*/}" \
-            "Проверка без установки: bash ${0##*/} --check" \
-            "Проверка локальной системы: bash ${0##*/} --inspect" \
-            'После первого этапа старой FurrOS запустите тот же файл после перезагрузки.'
+        printf '%s\n' '🐾 FurrOS · migrating to 4.3' \
+            "Run: bash ${0##*/}" \
+            "Check without installing: bash ${0##*/} --check" \
+            "Check the local system: bash ${0##*/} --inspect" \
+            'After the first stage on an old FurrOS, run the same file again after rebooting.'
         exit 0 ;;
 esac
 for option in "$@"; do
     case "$option" in
         --check|--inspect|--from-legacy) ;;
-        *) printf 'Неизвестный параметр: %s\n' "$option" >&2; exit 2 ;;
+        *) printf 'Unknown option: %s\n' "$option" >&2; exit 2 ;;
     esac
 done
 if (( EUID != 0 )); then

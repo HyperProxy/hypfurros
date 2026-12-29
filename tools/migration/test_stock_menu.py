@@ -101,7 +101,7 @@ class StockMenuTests(unittest.TestCase):
         with patch.object(migrate, "GUIDED", True), patch.object(migrate, "legacy_esp", return_value=self.esp), \
                 patch.object(migrate.os, "uname", return_value=SimpleNamespace(release="7.3.1-4-furros"), create=True), \
                 patch.object(migrate, "run", return_value=FILES) as run:
-            with self.assertRaisesRegex(migrate.MigrationError, "7.3.1-4-furros.*главном экране"):
+            with self.assertRaisesRegex(migrate.MigrationError, "7.3.1-4-furros.*main screen"):
                 migrate.verify_stock_boot()
             run.assert_called_once_with("pacman", "-Qql", "linux")
 

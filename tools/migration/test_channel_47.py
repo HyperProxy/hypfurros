@@ -31,7 +31,7 @@ class Routing(unittest.TestCase):
         with patch.object(Path, "read_text", return_value="quiet systemd.volatile=overlay private"), \
                 patch.object(migration, "migrate") as migrate:
             for args in ([], ["--check"]):
-                with self.assertRaisesRegex((ValueError, RuntimeError), "Временный снимок"):
+                with self.assertRaisesRegex((ValueError, RuntimeError), "Temporary snapshot"):
                     migration.main(args)
             migrate.assert_not_called()
 
@@ -120,10 +120,10 @@ class Repository(unittest.TestCase):
             migration.verify_target(migration.URLS[0], target, {})
             self.assertEqual(verify.call_count, 2)
             lines.return_value = ["1.0-beta.4.6"]
-            with self.assertRaisesRegex(RuntimeError, "другая версия"):
+            with self.assertRaisesRegex(RuntimeError, "different system version"):
                 migration.verify_target(migration.URLS[0], target, {})
             data["furros-core"]["%SHA256SUM%"] = "0" * 64
-            with self.assertRaisesRegex(RuntimeError, "Хеш"):
+            with self.assertRaisesRegex(RuntimeError, "hash"):
                 migration.verify_target(migration.URLS[0], target, {})
 
     def test_backup_is_retained_and_repeatable(self):
@@ -181,7 +181,7 @@ class Transaction(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "keyring"):
                 migration.apply_locked("before", "4.6", {}, migration.URLS[0], 5)
             self.assertTrue(migration.PENDING.is_file())
-            self.assertNotIn("Установлена", output.getvalue())
+            self.assertNotIn("is installed", output.getvalue())
             restore.assert_not_called()
 
     def test_only_restore_when_package_set_unchanged(self):

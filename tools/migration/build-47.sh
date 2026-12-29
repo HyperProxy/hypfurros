@@ -56,14 +56,14 @@ case "${1:-}" in
     --check|'') ;;
     -h|--help)
         printf '%s\n' 'FurrOS 4.7 · Arch' \
-            'Проверить систему без установки: bash FurrOS-Migrate-to-4.7.sh --check' \
-            'Начать переход: bash FurrOS-Migrate-to-4.7.sh' \
-            'Для старых выпусков после каждой запрошенной перезагрузки повторите ту же команду.'
+            'Check the system without installing: bash FurrOS-Migrate-to-4.7.sh --check' \
+            'Start the migration: bash FurrOS-Migrate-to-4.7.sh' \
+            'For old releases, repeat the same command after each requested reboot.'
         exit 0 ;;
-    *) echo 'Допустим только параметр --check.' >&2; exit 2 ;;
+    *) echo 'Only the --check option is allowed.' >&2; exit 2 ;;
 esac
 if [[ -r /proc/cmdline ]] && grep -Eq '(^|[[:space:]])systemd\.volatile=overlay([[:space:]]|$)' /proc/cmdline; then
-    echo 'Временный снимок. Сохраните файлы отдельно и выберите обычный пункт FurrOS в меню загрузки.' >&2
+    echo 'Temporary snapshot. Save your files separately and choose the regular FurrOS entry in the boot menu.' >&2
     exit 1
 fi
 if (( EUID != 0 )); then

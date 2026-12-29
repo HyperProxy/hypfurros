@@ -1,8 +1,8 @@
-# Сборка FurrOS из исходников
+# Building FurrOS from source
 
-[Отдельная сборка установщика, загрузчика для Windows и пакетов](docs/component-releases.md)
+[Building the installer, Windows downloader and packages separately](docs/component-releases.md)
 
-Запускайте сборку на Arch Linux x86‑64 из проверенной копии исходников в отдельной сборочной среде. Каталог для ISO должен быть пустым. Для локальной сборки не загружайте настройки выпуска из `.env`.
+Run the build on Arch Linux x86‑64 from a verified copy of the source, in a dedicated build environment. The ISO output directory must be empty. For a local build, do not load release settings from `.env`.
 
 ```bash
 sudo pacman -Syu --needed archiso base-devel gnupg python gettext git rust python-fonttools libisoburn squashfs-tools \
@@ -14,39 +14,39 @@ bash tools/build_cachyos.sh "$FURROS_CACHYOS_DIR"
 sudo --preserve-env=FURROS_CACHYOS_DIR bash tools/build.sh "$PWD" "$PWD/../out"
 ```
 
-Установите библиотеки X11 и на сервере без графического окружения. При сборке Control Center библиотека `x11-dl` записывает пути из `pkg-config` в исполняемый файл. Для совпадения с подписанным пакетом все пути должны указывать на `/usr/lib`. Сборка проверяет их до запуска Cargo.
+Install the X11 libraries even on a server without a graphical environment. When Control Center is built, the `x11-dl` library writes paths from `pkg-config` into the executable. To match the signed package, every path must point to `/usr/lib`. The build checks this before starting Cargo.
 
-Для новых установок Arch 4.7 нужны Linux, Zen, LTS и [CachyOS](kernel/linux-cachyos/). Первые три ядра поступают из одного снимка Arch. Ядро CachyOS и его заголовки соберите один раз от обычного пользователя в новый каталог на диске с местом под распаковку и компиляцию исходников. Запуск `bash tools/build_cachyos.sh --verify-source` отдельно проверяет исходники и подпись. Каталог кэша можно задать через `FURROS_CACHYOS_SOURCES`.
+New Arch 4.7 installations need Linux, Zen, LTS and [CachyOS](kernel/linux-cachyos/). The first three kernels come from a single Arch snapshot. Build the CachyOS kernel and its headers once, as a regular user, into a new directory on a disk with enough room to unpack and compile the source. Running `bash tools/build_cachyos.sh --verify-source` checks the source and its signature separately. Set the cache directory with `FURROS_CACHYOS_SOURCES`.
 
-Передайте тот же `FURROS_CACHYOS_DIR` для Lite и Offline. При повторном использовании готовой пары проверьте её через `python3 -I tools/cachyos_packages.py "$FURROS_CACHYOS_DIR"`. Для сборки из уже подписанного `FURROS_SIGNED_REPO_DIR` отдельный каталог ядра не нужен.
+Pass the same `FURROS_CACHYOS_DIR` for Lite and Offline. When reusing a finished kernel pair, check it with `python3 -I tools/cachyos_packages.py "$FURROS_CACHYOS_DIR"`. A separate kernel directory is not needed when building from an already signed `FURROS_SIGNED_REPO_DIR`.
 
-По умолчанию собирается облегчённый ISO. Для образа с пакетами Xfce и Firefox, который устанавливается без интернета, запустите `sudo env FURROS_CACHYOS_DIR="$FURROS_CACHYOS_DIR" FURROS_ISO_EDITION=offline bash tools/build.sh "$PWD" "$PWD/../out-offline"`. В имени этого ISO будет префикс `furros-offline-`.
+The Lite ISO is built by default. For an image that includes the Xfce and Firefox packages and installs without internet, run `sudo env FURROS_CACHYOS_DIR="$FURROS_CACHYOS_DIR" FURROS_ISO_EDITION=offline bash tools/build.sh "$PWD" "$PWD/../out-offline"`. The name of this ISO starts with `furros-offline-`.
 
-Для локальной установки сборщик создаёт отдельный ключ GnuPG, подписывает пакеты FurrOS и оба индекса, затем удаляет закрытый ключ. В ISO остаются открытый ключ, его отпечаток и подписанный репозиторий. После упаковки сборщик сверяет их с проверенными файлами.
+For local installation, the builder creates a separate GnuPG key, signs the FurrOS packages and both indexes, then deletes the private key. The ISO keeps the public key, its fingerprint and the signed repository. After packing, the builder compares them with the verified files.
 
-Для `makepkg` используется пользователь `builder`, при его отсутствии пользователь, запустивший `sudo`. При запуске напрямую от root без `builder` сборщик использует `nobody` в отдельном пространстве имён IPC. Можно явно выбрать непривилегированную учётную запись через `FURROS_BUILD_USER`.
+`makepkg` runs as the `builder` user or, if there is none, as the user who invoked `sudo`. When started directly as root without `builder`, the builder uses `nobody` in a separate IPC namespace. You can explicitly choose an unprivileged account with `FURROS_BUILD_USER`.
 
-Локальный образ предназначен для тестов. Обновления из репозитория FurrOS отключены, пакеты Arch в Lite загружаются из сети. Для выпуска используйте ключи проекта и инструкции ниже.
+A local image is meant for testing. Updates from the FurrOS repository are disabled, and Arch packages in Lite are downloaded from the network. For a release, use the project keys and the instructions below.
 
-Если старая самосборка останавливается с `missing pinned fingerprint`, пересоберите ISO и заново запишите носитель. На этапе подготовки установщик читает `/usr/share/furros/repo/furros.fingerprint`. Отпечаток должен соответствовать сертификату и подписям именно этой сборки. Проверить комплект в Live без обращения к дискам можно командой
+If an old self-built image stops with `missing pinned fingerprint`, rebuild the ISO and write the installation media again. During preparation the installer reads `/usr/share/furros/repo/furros.fingerprint`. The fingerprint must match the certificate and signatures of that exact build. You can check the set in Live without touching any disks with this command
 
 ```bash
 /usr/lib/furros/installer/furros-installer-backend --verify-repository /usr/share/furros/repo
 ```
 
-### Установщик 4.7 и Центр управления
+### Installer 4.7 and Control Center
 
-Обе Live-системы запускают общий интерфейс на Rust и отдельный исполнитель установки. Код находится в `src/installer/ui` и `src/installer/rust`. Центр управления собирается из того же Cargo-проекта, что и интерфейс, и поставляется в пакете `furros-branding`. Проверьте владельца файла `/usr/local/bin/furros-control-center` в установленной системе с помощью `pacman -Qo` или `dpkg -S`.
+Both Live systems run a shared Rust interface and a separate installation backend. The code is in `src/installer/ui` and `src/installer/rust`. Control Center is built from the same Cargo project as the interface and ships in the `furros-branding` package. Check who owns `/usr/local/bin/furros-control-center` on an installed system with `pacman -Qo` or `dpkg -S`.
 
-Для сборки Ubuntu нужен отдельный стенд Ubuntu 26.04. Подготовка окружения, пакеты и параметры сборки описаны в [.github/workflows/ubuntu.yml](.github/workflows/ubuntu.yml). Работающий пример запускается из корня проекта в одноразовой ВМ. Задайте `FURROS_WORK` вне checkout и `SOURCE_DATE_EPOCH` в секундах UTC.
+Building Ubuntu requires a separate Ubuntu 26.04 machine. Environment setup, packages and build parameters are described in [.github/workflows/ubuntu.yml](.github/workflows/ubuntu.yml). The working example below runs from the project root in a disposable VM. Set `FURROS_WORK` to a path outside the checkout and `SOURCE_DATE_EPOCH` in UTC seconds.
 
 ~~~bash
 sudo env FURROS_WORK="$FURROS_WORK" SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" bash ubuntu/build.sh
 ~~~
 
-Для тёмной темы Xfce скрипт [stage-xfce-theme.sh](ubuntu/stage-xfce-theme.sh) получает `adw-gtk3v6.5.tar.xz` и проверяет SHA-256 архива и файла `gtk.css`. Чтобы взять тему из локального кэша, передайте через `sudo env` переменную `FURROS_XFCE_THEME_ARCHIVE` с абсолютным путём к этому архиву. Проверки сохраняются. В образе вместе с темой остаются лицензия и ссылка на исходники.
+For the dark Xfce theme, the [stage-xfce-theme.sh](ubuntu/stage-xfce-theme.sh) script fetches `adw-gtk3v6.5.tar.xz` and checks the SHA-256 of the archive and of `gtk.css`. To take the theme from a local cache, use `sudo env` to pass `FURROS_XFCE_THEME_ARCHIVE` with the absolute path to that archive. The checks still run. The license and a link to the source stay in the image along with the theme.
 
-Проверки исходников на Linux требуют Rust, Python 3.11 или новее с зависимостями тестов и Node.js.
+Source checks on Linux require Rust, Python 3.11 or newer with the test dependencies, and Node.js.
 
 ~~~bash
 cargo test --locked --manifest-path src/installer/ui/Cargo.toml
@@ -59,48 +59,48 @@ QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s src/update-center
 node tools/test_academy.js
 ~~~
 
-### Загрузчик для Windows
+### Windows downloader
 
-Для Windows собирается FurrOS Downloader с Arch Lite и Arch Offline из стабильного выпуска 1.0 Beta 4.7. Задайте в `$bundle` каталог с проверенным шаблоном, в `$out` укажите новый каталог вне репозитория.
+The Windows build is FurrOS Downloader with Arch Lite and Arch Offline from the stable 1.0 Beta 4.7 release. Set `$bundle` to the directory containing the verified template and `$out` to a new directory outside the repository.
 
-- Шаблон [arch.efi](https://furros.xyz/downloads/releases/v1.0-beta.4.7/arch.efi). Ожидаемая SHA-256 указана в [сценарии сборки](.github/workflows/downloader.yml).
-- Версии, размеры, суммы ISO и частей берутся из `tools/images-1.0-beta.4.7.json` в проверенном дереве исходников.
+- The [arch.efi](https://furros.xyz/downloads/releases/v1.0-beta.4.7/arch.efi) template. Its expected SHA-256 is listed in the [build workflow](.github/workflows/downloader.yml).
+- Versions, sizes and checksums of the ISOs and their parts come from `tools/images-1.0-beta.4.7.json` in the verified source tree.
 
 ~~~powershell
 python -m pip install --only-binary=:all: -r src/downloader/requirements-build.txt
 ./tools/build-preview.ps1 -Output $out -LiveBundle $bundle -PublicChannel -CombinedChannels -UseReleaseManifest
 ~~~
 
-Команда создаёт локальный EXE без подписи Windows. Для проверки новых образов до утверждения манифеста положите в `$bundle` оба ISO с файлами `.sha256` и уберите `-UseReleaseManifest`. В этом режиме программа вычисляет размеры и суммы по локальным образам.
+This command creates a local EXE without a Windows signature. To test new images before the manifest is approved, put both ISOs with their `.sha256` files in `$bundle` and remove `-UseReleaseManifest`. In this mode the program calculates sizes and checksums from the local images.
 
-Проверьте выбор каждого ISO, обрыв и возобновление загрузки, недоступность зеркала и [запуск Live без флешки](docs/windows-live-qa.md). Контрольную сумму целого ISO и суммы частей нужно проверить независимо. Для частей Arch используется суффикс `.partN`. [Перечень файлов и порядок проверки 4.7](docs/4.7.md).
+Test the selection of each ISO, interrupting and resuming a download, an unavailable mirror and [starting Live without a USB drive](docs/windows-live-qa.md). The checksum of the whole ISO and the checksums of the parts must be verified independently. Arch parts use the `.partN` suffix. [4.7 file list and verification procedure](docs/4.7.md).
 
-### Подготовка выпуска
+### Preparing a release
 
-Перед релизом обновите `VERSION`. Сборщик записывает этот номер в образ, и установщик показывает его в боковой панели. Для отдельной сборки номер можно переопределить переменной `FURROS_BUILD_VERSION`.
+Update `VERSION` before a release. The builder writes this number into the image, and the installer shows it in the sidebar. You can override the number for a single build with the `FURROS_BUILD_VERSION` variable.
 
-Для сборки и проверки единого скрипта перехода на 4.7 воспользуйтесь [инструкцией мигратора](tools/migration/README.md).
+To build and test the single script for migrating to 4.7, follow the [migrator instructions](tools/migration/README.md).
 
-Базовый образ использует зеркала Arch, ресурсы из checkout, systemd‑boot для live UEFI и GRUB для установленной системы. Ключ выпуска и недоступные внешние видео, курсоры и бинарные пакеты для этой сборки не требуются. [Ядро linux-cachyos](kernel/linux-cachyos/), проприетарный драйвер для старых NVIDIA, FurrBoot и видеообои из прежних сборок требуют отдельных входов. Установщик сообщает о недоступных опциях.
+The base image uses Arch mirrors, resources from the checkout, systemd‑boot for live UEFI and GRUB for the installed system. This build does not need the release key or any unavailable external videos, cursors and binary packages. The [linux-cachyos kernel](kernel/linux-cachyos/), the proprietary driver for older NVIDIA cards, FurrBoot and the video wallpapers from earlier builds require separate inputs. The installer reports any unavailable options.
 
-Для видеообоев задайте сборщику `FURROS_WALLPAPERS_DIR` с разрешёнными для распространения парами `anim-*.mp4` и `anim-*.png`. В ISO попадут кадры и манифест с размером и SHA‑256 каждого видео. Для выпуска положите те же MP4 с исходными именами в GitHub Release `v<версия>` и в каталог `/downloads/wallpapers/v<версия>` на зеркалах `furros.xyz`, `furros.online` и `furros.ru`. Другой набор базовых HTTPS-адресов можно задать в `FURROS_WALLPAPER_MIRRORS` через пробел. Установщик скачивает выбранный ролик и при ошибке сохраняет кадр.
+For video wallpapers, set `FURROS_WALLPAPERS_DIR` for the builder to a directory with `anim-*.mp4` and `anim-*.png` pairs that you are allowed to redistribute. The ISO will contain the still frames and a manifest with the size and SHA‑256 of each video. For a release, put the same MP4 files under their original names in the GitHub Release `v<version>` and in the `/downloads/wallpapers/v<version>` directory on the `furros.xyz`, `furros.online` and `furros.ru` mirrors. You can set a different, space-separated list of base HTTPS addresses in `FURROS_WALLPAPER_MIRRORS`. The installer downloads the selected clip and keeps the still frame if that fails.
 
-Для сборки полного подписанного репозитория Arch задайте `FURROS_WALLPAPER_PLAYERS_DIR` абсолютным путём к каталогу проигрывателей живых обоев. В этом каталоге должны лежать заново собранные пакеты `mpvpaper`, `xwinwrap-git` и `plasma6-wallpapers-smart-video-wallpaper-reborn`. При подготовке пакетов и финального ISO передайте один комплект обоев и один список зеркал.
+To build a complete signed Arch repository, set `FURROS_WALLPAPER_PLAYERS_DIR` to the absolute path of the live wallpaper players directory. It must contain freshly built `mpvpaper`, `xwinwrap-git` and `plasma6-wallpapers-smart-video-wallpaper-reborn` packages. Pass the same wallpaper set and the same mirror list when preparing the packages and the final ISO.
 
-Комплект NVIDIA 580xx можно собрать на Arch x86_64 обычным пользователем с установленными `base-devel` и `git`:
+You can build the NVIDIA 580xx set on Arch x86_64 as a regular user with `base-devel` and `git` installed:
 
 ```bash
 bash tools/build_nvidia_580.sh "$PWD/out-nvidia-580"
 export FURROS_NVIDIA_580_DIR="$PWD/out-nvidia-580"
 ```
 
-Скрипт собирает `nvidia-580xx-dkms`, `nvidia-580xx-utils` и `lib32-nvidia-580xx-utils` из закреплённых ревизий AUR. Передайте `FURROS_NVIDIA_580_DIR` при подготовке пакетов и подпишите архивы ключом репозитория. В подписанный набор для Offline включите все три пакета. Для Lite создайте отдельный подписанный индекс без них, а полный набор опубликуйте на зеркалах пакетов. Lite скачивает драйвер с зеркала, а Offline использует встроенные пакеты и зависимости DKMS. Перед публикацией проверьте сборку модуля и загрузку на поддерживаемой карте.
+The script builds `nvidia-580xx-dkms`, `nvidia-580xx-utils` and `lib32-nvidia-580xx-utils` from pinned AUR revisions. Pass `FURROS_NVIDIA_580_DIR` when preparing the packages and sign the archives with the repository key. Include all three packages in the signed set for Offline. For Lite, create a separate signed index without them and publish the complete set on the package mirrors. Lite downloads the driver from a mirror, while Offline uses the bundled packages and DKMS dependencies. Before publishing, test building the module and booting on a supported card.
 
-Workflow `Build FurrOS ISO` использует образ Arch по digest и датированный снимок пакетов. Он публикует артефакт проверки с ISO, SHA‑256, списком входных файлов и версиями инструментов. Опция `compare_rebuild` запускает две сборки с одного исходного коммита и сравнивает хеши. Локально дату зеркала можно задать через `FURROS_ARCH_SNAPSHOT=YYYY/MM/DD`. `SOURCE_DATE_EPOCH` берётся из Git или задаётся явно для распакованного архива исходников. Побитовую воспроизводимость подтверждает совпадение двух независимо собранных образов.
+The `Build FurrOS ISO` workflow uses an Arch image pinned by digest and a dated package snapshot. It publishes a verification artifact with the ISO, SHA‑256, the list of input files and the tool versions. The `compare_rebuild` option runs two builds from the same source commit and compares their hashes. Locally, you can set the mirror date with `FURROS_ARCH_SNAPSHOT=YYYY/MM/DD`. `SOURCE_DATE_EPOCH` is taken from Git, or set explicitly for an unpacked source archive. Bit-for-bit reproducibility is confirmed when two independently built images match.
 
-### Проверка содержимого ISO
+### Checking the ISO contents
 
-Для проверки потребуются `xorriso`, `squashfs-tools`, `libarchive` с `bsdtar` и `gettext`. Команда сверяет SHA-512 SquashFS и читает файлы внутри образа. Она сравнивает обновлятор, переводы, файлы оформления и службы с checkout. При наличии встроенного подписанного репозитория она проверяет ссылки на выбранные архивы в обоих индексах, сравнивает установленную версию и содержимое пакета оформления с Live. Для FurrBoot проверяются версия пакета, скрипты, хуки и EFI из проверенной сборки, если передан его путь. Рабочий каталог для распаковки задаётся через `TMPDIR`.
+The check needs `xorriso`, `squashfs-tools`, `libarchive` with `bsdtar`, and `gettext`. The command verifies the SquashFS SHA-512 and reads the files inside the image. It compares the updater, translations, theme files and services with the checkout. If there is an embedded signed repository, it checks the references to the selected archives in both indexes and compares the installed version and contents of the branding package with Live. For FurrBoot it checks the package version, scripts, hooks and the EFI from the verified build, if you pass its path. Set the working directory for unpacking with `TMPDIR`.
 
 ```bash
 python3 tools/verify_release_payload.py --iso out/furros.iso --version "$(cat VERSION)" \
@@ -108,52 +108,52 @@ python3 tools/verify_release_payload.py --iso out/furros.iso --version "$(cat VE
   --furrboot-efi /path/to/tested/furrboot.efi
 ```
 
-Для локального ISO без FurrBoot оставьте `--repository signed --against-checkout` и уберите оба аргумента FurrBoot. При проверке готового образа по умолчанию требуется подписанный репозиторий. Режим `--repository source` служит для диагностики старых образов без пакетов. Для тестового ISO со старыми пакетами передайте `--repository-version 1.0-beta.4.3.2`. Проверка содержимого дополняет проверку подписей репозитория на стадии сборки и проверку отдельной подписи ISO перед выпуском.
+For a local ISO without FurrBoot, keep `--repository signed --against-checkout` and remove both FurrBoot arguments. Checking a finished image requires a signed repository by default. The `--repository source` mode is for diagnosing old images without packages. For a test ISO with old packages, pass `--repository-version 1.0-beta.4.3.2`. The contents check complements the repository signature check at build time and the check of the separate ISO signature before release.
 
-Опубликуйте полный подписанный репозиторий Offline в `/repo/1.0-beta.4.7/x86_64`. Пакеты, общие с Lite, должны совпадать побайтно. Список драйверов для автономной установки входит только в Offline. После публикации повторите команду для обоих ISO с `--check-published`. Проверка сопоставит встроенные индексы с описью своей редакции, затем сверит `furros.db` и его подпись на всех зеркалах со значениями полного репозитория.
+Publish the complete signed Offline repository in `/repo/1.0-beta.4.7/x86_64`. Packages shared with Lite must match byte for byte. Only Offline includes the driver list for offline installation. After publishing, repeat the command for both ISOs with `--check-published`. The check compares the embedded indexes with the inventory for their edition, then compares `furros.db` and its signature on every mirror with the values from the complete repository.
 
-После разделения и подписи ISO сложите части, файлы `.sha256` и `.sig` обеих редакций в отдельный каталог. Запустите `python3 tools/release_downloads.py out/release --keyring ./furros-iso-signing.gpg` с независимо проверенным ключом ISO. Скрипт проверит нумерацию частей, SHA-256 и подпись потока данных каждой редакции, затем выведет таблицу ссылок для описания выпуска. Используется версия из `VERSION`. Перед открытием выпуска сверьте имена и хеши загруженных файлов с локальными.
+After splitting and signing the ISOs, put the parts and the `.sha256` and `.sig` files for both editions in a separate directory. Run `python3 tools/release_downloads.py out/release --keyring ./furros-iso-signing.gpg` with an independently verified ISO key. The script checks the part numbering, SHA-256 and data stream signature of each edition, then prints a table of links for the release description. The version comes from `VERSION`. Before opening the release, compare the names and hashes of the uploaded files with the local ones.
 
-При отправке тега `v*` workflow автоматически сравнивает две сборки каждой редакции и запускает установку в QEMU. До создания тега запустите тот же workflow для коммита кандидата с параметрами `compare_rebuild` и `smoke`. Дождитесь успеха всех заданий перед публикацией. Отдельно сверьте хеши выпускаемых образов. GitHub Actions проверяет сборки из исходников, которые могут отличаться от файлов со всеми подписанными пакетами.
+When a `v*` tag is pushed, the workflow automatically compares two builds of each edition and runs an installation in QEMU. Before creating the tag, run the same workflow for the candidate commit with the `compare_rebuild` and `smoke` options. Wait for all jobs to succeed before publishing. Check the hashes of the release images separately. GitHub Actions tests builds from source, which may differ from the files that contain all the signed packages.
 
-Lite проверяется с Xfce и KDE, для KDE требуется запуск Plasma в сессии тестового пользователя. Offline устанавливается без сети в UEFI и Legacy BIOS. Два дополнительных прогона Offline используют синтетический диск с EFI и NTFS, со свободным местом и с уменьшением NTFS. Проверяются размер, идентификатор раздела, содержимое двух контрольных файлов и загрузка Linux. Реальную Windows и BitLocker нужно проверять отдельно.
+Lite is tested with Xfce and KDE; for KDE, Plasma must start in the test user's session. Offline is installed without a network on UEFI and Legacy BIOS. Two additional Offline runs use a synthetic disk with EFI and NTFS, one with free space and one that shrinks NTFS. They check the size, the partition identifier, the contents of two control files and that Linux boots. Real Windows and BitLocker must be tested separately.
 
-Для испытания миграции из пустого каталога запустите `python3 /path/to/tools/qemu_smoke.py migration /path/to/old.qcow2 --code /path/to/OVMF_CODE.fd --vars /path/to/old-vars.fd --migrator /path/to/verified.sh`. Нужны согласованные диск и NVRAM старой установки FurrBoot до миграции. Запись идёт в отдельный слой qcow2 и копию NVRAM. Сохраните исходный диск до окончания проверки.
+To test migration, run `python3 /path/to/tools/qemu_smoke.py migration /path/to/old.qcow2 --code /path/to/OVMF_CODE.fd --vars /path/to/old-vars.fd --migrator /path/to/verified.sh` from an empty directory. You need a matching disk and NVRAM from an old FurrBoot installation, taken before migration. Writes go to a separate qcow2 layer and a copy of the NVRAM. Keep the original disk until testing is finished.
 
-Перед подписью релиза соберите Lite и Offline по два раза в чистых сборочных средах. Для всех четырёх сборок используйте один коммит, один digest образа Arch, одну дату снимка пакетов и один `SOURCE_DATE_EPOCH`. Для двух сборок каждой редакции используйте один подписанный набор пакетов и одинаковые дополнительные обои. Lite использует XZ для меньшего размера, Offline использует Zstandard. Сверьте сами ISO и манифесты:
+Before signing a release, build Lite and Offline twice each in clean build environments. Use the same commit, the same Arch image digest, the same package snapshot date and the same `SOURCE_DATE_EPOCH` for all four builds. For the two builds of each edition, use the same signed package set and identical extra wallpapers. Lite uses XZ for a smaller size, Offline uses Zstandard. Compare the ISOs themselves and the manifests:
 
 ```bash
 bash tools/verify-release-builds.sh out/lite out/lite-rebuild out/offline out/offline-rebuild
 ```
 
-Подписывайте и публикуйте проверенные ISO только после успешной сверки. Вместе с ними публикуйте точный коммит, digest образа Arch, дату снимка и манифесты сборки. Публикуйте контрольные суммы дополнительных входных файлов и указывайте, где их получить для независимой пересборки. Сравнение ISO выполняется до подписи, так как отдельная подпись содержит время её создания.
+Sign and publish the tested ISOs only after they compare successfully. Publish the exact commit, the Arch image digest, the snapshot date and the build manifests with them. Publish checksums for the additional input files and say where to get them for an independent rebuild. ISOs are compared before signing because the detached signature contains its creation time.
 
-Проверка разрешения зависимостей наборов установщика запускается на Arch командой `sudo bash tools/check-packages.sh`. Проверка UEFI, BIOS, установки рядом с Windows и полного сценария на медленной сети требует отдельной виртуальной машины. Патчи Deepin из Arch соответствуют тегу `6.0.8-12`, коммиту `04fe41ee406e6b193948c0e8eda6f39d45ec6ffa`. `PKGBUILD` проверяет SHA‑512 всех патчей.
+To check that dependencies of the installer's package sets resolve, run `sudo bash tools/check-packages.sh` on Arch. Testing UEFI, BIOS, installation next to Windows and the full scenario on a slow network requires a separate virtual machine. The Deepin patches from Arch correspond to tag `6.0.8-12`, commit `04fe41ee406e6b193948c0e8eda6f39d45ec6ffa`. `PKGBUILD` checks the SHA‑512 of every patch.
 
-Проверка ABI Deepin принимает путь к собранному пакету. Запуск в сборочной среде Arch выглядит так: `sudo bash tools/check-kwin-abi.sh /path/to/furros-deepin-kwin.pkg.tar.zst`.
+The Deepin ABI check takes the path to the built package. In an Arch build environment, run it like this: `sudo bash tools/check-kwin-abi.sh /path/to/furros-deepin-kwin.pkg.tar.zst`.
 
-## Упаковка загрузчика ISO
+## Packaging the ISO downloader
 
-Arch-пакет собирается из текущего checkout через `bash tools/build_downloader_pkg.sh`. Артефакты записываются в `build-dl/out`, либо в каталог из `FURROS_DOWNLOADER_OUTPUT`. При запуске от root скрипт передаёт сборку пользователю `FURROS_BUILD_USER` (по умолчанию `builder`).
+The Arch package is built from the current checkout with `bash tools/build_downloader_pkg.sh`. Artifacts are written to `build-dl/out` or to the directory in `FURROS_DOWNLOADER_OUTPUT`. When run as root, the script hands the build to the `FURROS_BUILD_USER` user (`builder` by default).
 
-Для AppImage задайте `FURROS_APPIMAGE_CHROOT` с путём к подготовленному Ubuntu 22.04 chroot, `APPIMAGETOOL_PATH` и независимо проверенный `APPIMAGETOOL_SHA256`. Загрузчик и его виртуальное окружение внутри chroot ожидаются в `/root/dl` и `/root/venv`.
+For the AppImage, set `FURROS_APPIMAGE_CHROOT` to the path of a prepared Ubuntu 22.04 chroot, `APPIMAGETOOL_PATH`, and an independently verified `APPIMAGETOOL_SHA256`. The downloader and its virtual environment are expected at `/root/dl` and `/root/venv` inside the chroot.
 
-## Подписи выпуска
+## Release signatures
 
-Версии пакетов, подготовка airootfs без ISO и пересборка одного пакета описаны в [инструкции по пакетам](packages/README.md). Для проверки нового набора относительно предыдущего используйте `FURROS_PREVIOUS_REPO_DIR` или `tools/staged_packages.py --verify-revisions`.
+Package versions, preparing airootfs without an ISO, and rebuilding a single package are described in the [package instructions](packages/README.md). To check a new set against the previous one, use `FURROS_PREVIOUS_REPO_DIR` or `tools/staged_packages.py --verify-revisions`.
 
-### Сборка с ключами на Windows
+### Building with the keys on Windows
 
-Arch собирает пакеты, индексы и ISO. Windows подписывает готовые файлы GnuPG. Для варианта ниже на Arch нужен только открытый сертификат подписи пакетов. Оба отпечатка изначально сверяются по доверенному каналу.
+Arch builds the packages, indexes and ISO. Windows signs the finished files with GnuPG. In the setup below, Arch needs only the public package signing certificate. Both fingerprints are first verified through a trusted channel.
 
-1. Подготовьте пакеты на Arch из проверенного checkout. Укажите полный отпечаток ключа пакетов в `FURROS_REPO_SIGNER`, путь к его открытому сертификату в `FURROS_REPO_PUBLIC_KEY` и опубликованный HTTPS-адрес будущего репозитория в `FURROS_REPO_URL`. Сохраните параметры снимка Arch и ресурсы, чтобы использовать их при сборке ISO.
+1. Prepare the packages on Arch from a verified checkout. Set `FURROS_REPO_SIGNER` to the full fingerprint of the package key, `FURROS_REPO_PUBLIC_KEY` to the path of its public certificate, and `FURROS_REPO_URL` to the published HTTPS address of the future repository. Keep the Arch snapshot parameters and resources so you can use them when building the ISO.
 
    ```bash
    sudo --preserve-env=FURROS_REPO_SIGNER,FURROS_REPO_PUBLIC_KEY,FURROS_REPO_URL,FURROS_BUILD_USER,FURROS_ARCH_SNAPSHOT,SOURCE_DATE_EPOCH,FURROS_WALLPAPERS_DIR,FURROS_WALLPAPER_PLAYERS_DIR,FURROS_NVIDIA_580_DIR,FURROS_CACHYOS_DIR \
      bash tools/build.sh "$PWD" "$PWD/out-repo"
    ```
 
-   Чтобы включить FurrBoot, соберите EFI из того же checkout. Для сборки нужны Rust и установленный target `x86_64-unknown-uefi`.
+   To include FurrBoot, build the EFI from the same checkout. The build needs Rust and the installed `x86_64-unknown-uefi` target.
 
    ```bash
    cargo build --locked --release --target x86_64-unknown-uefi \
@@ -161,41 +161,41 @@ Arch собирает пакеты, индексы и ISO. Windows подпис�
    export FURROS_FURRBOOT_EFI="$PWD/work/furrboot-build/x86_64-unknown-uefi/release/furrboot.efi"
    ```
 
-   Если EFI собирался на другой машине, перенесите файл на Arch и укажите его абсолютный путь. Добавьте `FURROS_FURRBOOT_EFI` в `--preserve-env` команды первого шага. Сборщик положит неподписанный пакет `furrboot` рядом с остальными пакетами. Для данной версии задайте в `FURROS_REPO_URL` полный HTTPS-адрес её будущего каталога пакетов. После подписи и создания индексов уберите `FURROS_FURRBOOT_EFI` из окружения и выполните пятый шаг. Сборщик ISO возьмёт подписанный пакет из `FURROS_SIGNED_REPO_DIR`.
+   If the EFI was built on another machine, move the file to Arch and give its absolute path. Add `FURROS_FURRBOOT_EFI` to `--preserve-env` in the command from the first step. The builder will place the unsigned `furrboot` package next to the other packages. For this version, set `FURROS_REPO_URL` to the full HTTPS address of its future package directory. After signing and creating the indexes, remove `FURROS_FURRBOOT_EFI` from the environment and carry out step five. The ISO builder will take the signed package from `FURROS_SIGNED_REPO_DIR`.
 
-2. На Windows подпишите ключом пакетов каждый `*.pkg.tar.zst` из `out-repo/repo`. Если локально настроен скрипт `Sign-FurrOSArtifacts.ps1`, запустите команды из PowerShell 7 (`pwsh`). Запишите полный путь к скрипту в `$signer`, а путь к перенесённому каталогу пакетов в `$repoDir`.
+2. On Windows, sign every `*.pkg.tar.zst` from `out-repo/repo` with the package key. If the `Sign-FurrOSArtifacts.ps1` script is set up locally, run the commands from PowerShell 7 (`pwsh`). Store the full path to the script in `$signer` and the path to the transferred package directory in `$repoDir`.
 
    ```powershell
    & $signer -Role repo -Path (Get-ChildItem -File "$repoDir/*.pkg.tar.zst").FullName
    ```
 
-3. Перенесите пакеты и их `.sig` обратно вместе с `furros.gpg` и `furros.fingerprint`. Проверьте и создайте индексы на Arch.
+3. Move the packages and their `.sig` files back together with `furros.gpg` and `furros.fingerprint`. Verify them and create the indexes on Arch.
 
    ```bash
    bash tools/repository.sh index "$PWD/out-repo/repo" "$FURROS_REPO_SIGNER" \
      "$PWD/profile/airootfs/usr/share/furros/revoked-signers"
    ```
 
-4. Подпишите оба созданных индекса ключом пакетов на Windows. Отдельные `.sig` должны лежать рядом с `furros.db` и `furros.files`.
+4. Sign both new indexes with the package key on Windows. The detached `.sig` files must be next to `furros.db` and `furros.files`.
 
    ```powershell
    & $signer -Role repo -Path @("$repoDir/furros.db", "$repoDir/furros.files")
    ```
 
-5. Верните подписанные индексы на Arch. Задайте `FURROS_SIGNED_REPO_DIR` абсолютным путём к каталогу репозитория и уберите из окружения `FURROS_REPO_PUBLIC_KEY` и `FURROS_ISO_SIGNER`. Используйте те же исходники и ресурсы, что на первом шаге. Сборщик проверит пакеты и оба индекса и встроит их в ISO.
+5. Return the signed indexes to Arch. Set `FURROS_SIGNED_REPO_DIR` to the absolute path of the repository directory and remove `FURROS_REPO_PUBLIC_KEY` and `FURROS_ISO_SIGNER` from the environment. Use the same source and resources as in the first step. The builder will check the packages and both indexes and embed them in the ISO.
 
    ```bash
    sudo --preserve-env=FURROS_SIGNED_REPO_DIR,FURROS_REPO_SIGNER,FURROS_ARCH_SNAPSHOT,SOURCE_DATE_EPOCH,FURROS_WALLPAPERS_DIR \
      bash tools/build.sh "$PWD" "$PWD/out"
    ```
 
-6. Подпишите полученный ISO ключом ISO на Windows. Для проверки итоговых файлов используйте опубликованные открытые сертификаты.
+6. Sign the resulting ISO with the ISO key on Windows. Use the published public certificates to verify the final files.
 
-Если пакет `furrboot` входит в репозиторий ISO, установщик проверит его подпись перед разметкой и установит в целевую систему. На UEFI FurrBoot используется в совместимых раскладках, а GRUB сохраняется как запасной вариант. На BIOS используется Limine с оформлением FurrOS. Старые или исходные ISO без пакета устанавливают GRUB. Загрузчик самого Live-образа от присутствия пакета не зависит.
+If the `furrboot` package is in the ISO repository, the installer checks its signature before partitioning and installs it on the target system. On UEFI, FurrBoot is used with compatible layouts and GRUB is kept as a fallback. On BIOS, Limine with the FurrOS theme is used. Old or source ISOs without the package install GRUB. The Live image's own bootloader does not depend on whether the package is present.
 
-### Создание новых ключей
+### Creating new keys
 
-Создайте отдельный ключ подписи ISO и отдельный ключ подписи пакетов. Ниже приведены команды для варианта, когда и сборка, и подпись выполняются на Arch. В этом варианте сборщик запускает GnuPG от root, и каталоги ключей доступны только ему.
+Create one key for signing ISOs and a separate key for signing packages. The commands below are for the case where both building and signing take place on Arch. In this setup the builder runs GnuPG as root, and only root can access the key directories.
 
 ```bash
 sudo pacman -Syu --needed gnupg pinentry
@@ -209,15 +209,15 @@ sudo gpg --homedir /var/lib/furros-signing/iso --list-keys --with-fingerprint
 sudo gpg --homedir /var/lib/furros-signing/repo --list-keys --with-fingerprint
 ```
 
-Парольные фразы вводятся через pinentry. Закрытые ключи, парольные фразы и сертификаты отзыва храните за пределами checkout. Сделайте зашифрованную резервную копию ключей и сертификатов отзыва с отдельным доступом. Для проверяющих публикуйте только открытые сертификаты и их отпечатки.
+Passphrases are entered through pinentry. Keep private keys, passphrases and revocation certificates outside the checkout. Make an encrypted backup of the keys and revocation certificates with separate access. Publish only the public certificates and their fingerprints for people verifying the files.
 
-### Сборка с подписью
+### Building with signatures
 
-Скопируйте `.env.example` в `.env` и заполните полные отпечатки из вывода GnuPG. Для выпуска укажите `FURROS_ISO_SIGNER`, `FURROS_REPO_SIGNER` и фактический HTTPS-адрес, где будут опубликованы пакеты и база. При неполных настройках подписи сборка остановится. Сборка пакетов требует `base-devel` и непривилегированного пользователя `FURROS_BUILD_USER`.
+Copy `.env.example` to `.env` and fill in the full fingerprints from the GnuPG output. For a release, set `FURROS_ISO_SIGNER`, `FURROS_REPO_SIGNER` and the actual HTTPS address where the packages and database will be published. The build stops if the signing settings are incomplete. Building packages requires `base-devel` and an unprivileged `FURROS_BUILD_USER` user.
 
 ```bash
 cp .env.example .env
-# Заполните .env своим редактором, затем загрузите настройки:
+# Fill in .env with your editor, then load the settings:
 set -a
 . ./.env
 set +a
@@ -226,7 +226,7 @@ sudo --preserve-env=FURROS_ISO_SIGNER,FURROS_ISO_SIGNING_HOME,FURROS_REPO_SIGNER
   bash tools/build.sh "$PWD" "$PWD/out-signed"
 ```
 
-Экспортируйте открытый ключ из каталога подписи ISO и сверяйте его отпечаток через независимый канал. Команды запускайте в каталоге результата после загрузки `.env`.
+Export the public key from the ISO signing directory and verify its fingerprint through an independent channel. Run the commands in the output directory after loading `.env`.
 
 ```bash
 cd out-signed
@@ -237,10 +237,10 @@ for image in *.iso; do
 done
 ```
 
-### Замена доверия на выпущенных системах
+### Replacing trust on released systems
 
-- Добавьте публичный отпечаток каждого выведенного из обращения ключа в `profile/airootfs/usr/share/furros/revoked-signers`. При доступности прежнего сертификата отзыва опубликуйте его через доверенный канал.
-- Для подписи ISO укажите `FURROS_ISO_SIGNER` и `FURROS_ISO_SIGNING_HOME`. Для встроенного подписанного репозитория укажите `FURROS_REPO_SIGNER`, `FURROS_REPO_SIGNING_HOME`, `FURROS_REPO_URL` и при необходимости `FURROS_BUILD_USER`. Подпись ISO и подпись пакетов используют разные ключи. Каталоги GnuPG должны находиться вне checkout и каталога результатов.
-- Установщик подписанного выпуска получает открытый сертификат с установочного носителя и требует подписи для локальных пакетов FurrOS и базы удалённого репозитория. Пользователь должен проверять происхождение самого носителя.
-- Получите открытый сертификат ISO или его SHA‑256 по независимому доверенному каналу. CLI и GUI загрузчика принимают ожидаемый хеш через `--sha256` или `FURROS_ISO_SHA256`. Хеш рядом с образом в релизе служит для проверки целостности скачивания.
-- Для старых установок владельцу выпуска нужно распространить обновление доверия через независимый канал. Отключите старый `[furros]`, удалите прежний сертификат из активного keyring pacman и замените файлы доверия keyring-пакета до включения нового репозитория. При подозрении, что система уже исполняла подменённый пакет, начните восстановление с независимо проверенного носителя.
+- Add the public fingerprint of every retired key to `profile/airootfs/usr/share/furros/revoked-signers`. If the old revocation certificate is available, publish it through a trusted channel.
+- For ISO signing, set `FURROS_ISO_SIGNER` and `FURROS_ISO_SIGNING_HOME`. For the embedded signed repository, set `FURROS_REPO_SIGNER`, `FURROS_REPO_SIGNING_HOME`, `FURROS_REPO_URL` and, if needed, `FURROS_BUILD_USER`. The ISO signature and the package signatures use different keys. The GnuPG directories must be outside the checkout and the output directory.
+- The installer in a signed release gets the public certificate from the installation media and requires signatures for the local FurrOS packages and the remote repository database. Users must verify where the media itself came from.
+- Get the public ISO certificate or its SHA‑256 through an independent trusted channel. The downloader's CLI and GUI accept the expected hash through `--sha256` or `FURROS_ISO_SHA256`. The hash next to the image in the release is for checking download integrity.
+- For old installations, the release owner must distribute a trust update through an independent channel. Disable the old `[furros]`, remove the previous certificate from pacman's active keyring and replace the keyring package's trust files before enabling the new repository. If you suspect that the system has already run a tampered package, start recovery from independently verified media.

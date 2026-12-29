@@ -109,7 +109,7 @@ class R4SourceTests(unittest.TestCase):
         self.identify("1.0-beta.4.3")
         state = self.root / "var/lib/furros-migration/4.3"
         state.mkdir(parents=True)
-        with self.assertRaisesRegex(RuntimeError, "перезагрузитесь"):
+        with self.assertRaisesRegex(RuntimeError, "reboot first"):
             migrate_r4.current()
         self.check_output.assert_not_called()
 

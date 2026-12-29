@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Отчёт об ошибке»: runs furros-report, shows what's inside, and lets the person save it to a USB stick, copy it,
+""""Bug report": runs furros-report, shows what's inside, and lets the person save it to a USB stick, copy it,
 or get a link (paste.rs, only after a yes) to paste into Discord or a GitHub issue. Started from the app menu and
 from the installer's error screen. Uses the desktop session language."""
 import os

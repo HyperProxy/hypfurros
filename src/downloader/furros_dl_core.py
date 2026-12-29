@@ -107,9 +107,9 @@ def _why(e):
     """A short reason for a network error, shown in the window so a report tells us what really happened."""
     r = getattr(e, "reason", e)
     if isinstance(r, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(r):
-        return "сертификат / certificate"
+        return "certificate"
     if isinstance(r, (TimeoutError, socket.timeout)) or "timed out" in str(r):
-        return "таймаут / timeout"
+        return "timeout"
     if isinstance(r, socket.gaierror):
         return "DNS"
     return (type(r).__name__ + (f": {r}" if str(r) else ""))[:80]

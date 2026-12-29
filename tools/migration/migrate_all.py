@@ -27,17 +27,17 @@ def stage(release, journal, complete, retry):
     if journal and not complete and fields.get("ID") == "arch":
         return "legacy"
     if fields.get("ID") != "furros":
-        raise SystemExit("Нужна установленная FurrOS.")
+        raise SystemExit("An installed FurrOS is required.")
     version = fields.get("VERSION_ID")
     bases = fields.get("ID_LIKE", "").split()
     if "ubuntu" in bases:
         if "arch" in bases or version != "26.04" or fields.get("VERSION_CODENAME") != "resolute":
-            raise SystemExit("Неподдерживаемая основа Ubuntu. Настройки не изменены.")
+            raise SystemExit("Unsupported Ubuntu base. Settings were not changed.")
         if fields.get("FURROS_VERSION") == TARGET and not retry:
             return "done"
         return "ubuntu"
     if bases and "arch" not in bases:
-        raise SystemExit("Не удалось определить основу FurrOS.")
+        raise SystemExit("Could not identify the FurrOS base.")
     if version == TARGET:
         return "arch" if retry else "done"
     if version in (R4, "1.0-beta.4.5"):
@@ -50,7 +50,7 @@ def stage(release, journal, complete, retry):
             or re.fullmatch(r"1\.0-beta\.(?:[1-3](?:\.\d+)*|4(?:\.[0-2](?:\.\d+)*)?)", version or "")
             or (version == "1.0-beta.4.3" and journal and not complete)):
         return "legacy"
-    raise SystemExit("Неподдерживаемая версия FurrOS. Откат не выполняется.")
+    raise SystemExit("Unsupported FurrOS version. Downgrading is not performed.")
 
 
 def detect():
@@ -72,7 +72,7 @@ def detect():
         return step
     previous = STATE / "4.2" / "legacy-boot"
     if previous.is_symlink() or (previous.exists() and previous.read_text().strip() != "complete"):
-        raise SystemExit("Сначала завершите начатый переход загрузчика 4.2.")
+        raise SystemExit("Finish the started 4.2 bootloader migration first.")
     # -I removes the payload directory from sys.path. Load only the sibling
     # included in the verified launcher, never an ambient Python module.
     channel = runpy.run_path(str(HERE / "channel_46.py"))
@@ -95,11 +95,11 @@ def execute(cmd, step, name):
         if step != "legacy":
             raise
         if error.returncode == 20:
-            raise SystemExit("Ожидается загрузка через FurrBoot. После неё повторите команду.") from None
+            raise SystemExit("Booting through FurrBoot is expected. Repeat the command after that.") from None
         if error.returncode == 21:
             # A declined transaction must not create a pending reboot guard.
             raise SystemExit(0) from None
-        message = f"Переход на {name} остановлен (код {error.returncode})."
+        message = f"Migration to {name} stopped (code {error.returncode})."
         logs = legacy_logs() - before
         if len(logs) == 1:
             log = logs.pop()
@@ -108,27 +108,27 @@ def execute(cmd, step, name):
                 lines = stream.read(8192).decode(errors="replace").strip().splitlines()
             if lines and any("ERROR Migration stopped" in line for line in lines):
                 reason = lines[-1].removeprefix("MigrationError: ")
-                message += "\nПричина: " + "".join(c for c in reason if c.isprintable())[:800]
-            message += f"\nЖурнал этого запуска: {log}"
+                message += "\nReason: " + "".join(c for c in reason if c.isprintable())[:800]
+            message += f"\nLog of this run: {log}"
         else:
-            message += "\nСохраните строки выше, начиная с первой ошибки."
+            message += "\nSave the lines above, starting with the first error."
         raise SystemExit(message) from None
 
 
 def run(check):
     step = detect()
     if step == "done":
-        print("Уже установлена 4.6. Для обновлений используйте furros-update.")
+        print("4.6 is already installed. Use furros-update for updates.")
         return
     boot = BOOT.read_text().strip()
     if not boot or any(g.is_file() and g.read_text().strip() == boot for g in (GUARD, PREVIOUS_GUARD)):
-        raise SystemExit("Сначала перезагрузитесь, затем повторите ту же команду.")
+        raise SystemExit("Reboot first, then repeat the same command.")
     names = {"legacy": "4.3", "r4": "R4b", "arch": "4.6 Arch", "ubuntu": "4.6 Ubuntu"}
-    print("Следующий этап:", names[step], flush=True)
+    print("Next stage:", names[step], flush=True)
     if step == "legacy":
         script = HERE / "legacy.sh"
         if hashlib.sha256(script.read_bytes()).hexdigest() != LEGACY_HASH:
-            raise SystemExit("Контрольная сумма Legacy не совпала.")
+            raise SystemExit("The Legacy checksum does not match.")
         cmd = ["/usr/bin/bash", str(script)]
     elif step == "r4":
         cmd = [sys.executable, "-I", str(HERE / "migrate_r4.py")]
@@ -140,7 +140,7 @@ def run(check):
     STATE.mkdir(mode=0o700, exist_ok=True)
     running = STATE / "preview-46-running"
     if running.is_symlink() or GUARD.is_symlink():
-        raise SystemExit("Проверьте файлы состояния мигратора.")
+        raise SystemExit("Check the migrator's state files.")
     if step in ("arch", "ubuntu"):
         running.touch()
     execute(cmd, step, names[step])
@@ -148,18 +148,18 @@ def run(check):
         running.unlink()
         return
     GUARD.write_text(boot + "\n")
-    print("Перезагрузитесь, проверьте вход и повторите ту же команду. "
-          "Если мигратор запросил штатное ядро Arch, выберите его при загрузке.")
+    print("Reboot, check that you can log in and repeat the same command. "
+          "If the migrator asked for the standard Arch kernel, choose it when booting.")
 
 
 if __name__ == "__main__":
     os.environ["PATH"] = "/usr/bin:/bin"
     if sys.argv[1:] not in ([], ["--check"]):
-        sys.exit("Допустим только параметр --check.")
+        sys.exit("Only the --check option is allowed.")
     if (os.geteuid() != 0 or os.uname().machine != "x86_64" or
             Path("/run/archiso").exists() or Path("/usr/share/furros/ubuntu-live").exists() or
             Path("/var/lib/pacman/db.lck").exists() or STATE.is_symlink()):
-        sys.exit("Запустите через sudo в установленной FurrOS x86_64 после завершения других обновлений.")
+        sys.exit("Run this with sudo on an installed FurrOS x86_64 after other updates have finished.")
     try:
         import fcntl
         # A second launch must not replace mirrors during a pending transaction.
@@ -168,9 +168,9 @@ if __name__ == "__main__":
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
-                sys.exit("Другой экземпляр мигратора уже запущен.")
+                sys.exit("Another instance of the migrator is already running.")
             run("--check" in sys.argv)
     except subprocess.CalledProcessError as error:
-        sys.exit(f"Переход остановлен (код {error.returncode}). Проверьте сообщение выше.")
+        sys.exit(f"Migration stopped (code {error.returncode}). Check the message above.")
     except OSError as error:
-        sys.exit(f"Переход остановлен. {error}")
+        sys.exit(f"Migration stopped. {error}")

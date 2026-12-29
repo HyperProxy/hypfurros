@@ -1,41 +1,41 @@
-# Обновление FurrOS
+# Updating FurrOS
 
-Для обычного обновления используйте `furros-update`. Для перехода на актуальное издание Arch откройте [инструкцию проверки подписи и обновления](../../docs/4.7.md#как-обновить-установленную-furros-arch). Установки на базе Ubuntu обслуживаются отдельно.
+For regular updates, use `furros-update`. To migrate to the current Arch edition, open the [signature verification and upgrade instructions](../../docs/4.7.md#how-to-upgrade-an-installed-furros-arch). Ubuntu-based installations are maintained separately.
 
-## Переход на 4.7 для Arch
+## Migrating to 4.7 for Arch
 
-Понадобится резервная копия. Сохраните домашние каталоги, содержимое загрузочного раздела и базу pacman вместе с корнем системы. Переход меняет несколько пакетов и владельцев системных файлов.
+You need a backup. Save your home directories, the contents of the boot partition and the pacman database together with the system root. The migration changes several packages and the owners of system files.
 
-Перед переходом выполните `findmnt -no SOURCE,FSTYPE /`. При загрузке временного снимка FurrBoot изменения пропадут после перезагрузки. Сохраните нужные файлы отдельно и выберите обычный пункт FurrOS. Скрипт проверяет `systemd.volatile=overlay` до запроса прав и до изменения системы.
+Before migrating, run `findmnt -no SOURCE,FSTYPE /`. If you booted a temporary FurrBoot snapshot, changes disappear after a reboot. Save the files you need separately and choose the regular FurrOS entry. The script checks for `systemd.volatile=overlay` before asking for permissions and before changing the system.
 
-### Сборка скрипта из исходников для сопровождающих
+### Building the script from source, for maintainers
 
-Скачайте из [стабильного выпуска](https://github.com/FurrOS-linux/FurrOS/releases/tag/v1.0-beta.4.7) `FurrOS-Migrate-to-4.7.sh` и его `.sig` в отдельную папку. Для воспроизведения опубликованного файла из корня его исходников выполните в Bash
+From the [stable release](https://github.com/FurrOS-linux/FurrOS/releases/tag/v1.0-beta.4.7), download `FurrOS-Migrate-to-4.7.sh` and its `.sig` into a separate folder. To reproduce the published file, run this in Bash from the root of its source
 
 ```bash
 export SOURCE_DATE_EPOCH=1798272000
 bash tools/migration/build-47.sh /path/to/input /path/to/output/FurrOS-Migrate-to-4.7.sh
 ```
 
-Сборка проверяет подпись и SHA-256 исходного мигратора. Из его архива берётся только скрипт подготовки загрузчика для ранних установок. Он проверяется отдельно. Сравните результат сборки с опубликованным файлом командой `cmp /path/to/{input,output}/FurrOS-Migrate-to-4.7.sh`. При изменении исходников подпишите новый файл ключом ISO и перепроверьте подпись и контрольную сумму.
+The build checks the signature and SHA-256 of the original migrator. Only the script that prepares the bootloader for early installations is taken from its archive. It is checked separately. Compare the build result with the published file using `cmp /path/to/{input,output}/FurrOS-Migrate-to-4.7.sh`. If the source changes, sign the new file with the ISO key and check the signature and checksum again.
 
-### Проверить систему
+### Check the system
 
-Проверьте подпись и опубликованную сумму самого скрипта перед запуском. В проверочном режиме выполните
+Check the signature and published checksum of the script itself before running it. In check mode, run
 
 ```bash
 sudo bash ./FurrOS-Migrate-to-4.7.sh --check
 ```
 
-Для установки с подтверждёнными владельцами файлов проверяется прямой переход на пакеты 4.7. Ранним версиям может потребоваться подготовка на базе 4.3 и перезагрузка со штатным ядром Arch. Если появится такая просьба, выберите в FurrBoot пункт **Other kernels → Standard kernel (linux)**. После загрузки сверьте `uname -r` с запрошенной версией. Для продолжения повторите ту же команду с проверенным файлом. Чтобы применить переход, запустите его без `--check` и подтвердите выбранную версию.
+For an installation with confirmed file owners, a direct migration to the 4.7 packages is checked. Early versions may need preparation on the 4.3 base and a reboot with the standard Arch kernel. If you are asked to do this, choose **Other kernels → Standard kernel (linux)** in FurrBoot. After booting, compare `uname -r` with the requested version. To continue, repeat the same command with the verified file. To apply the migration, run it without `--check` and confirm the selected version.
 
-### Xorg и NVIDIA 580xx
+### Xorg and NVIDIA 580xx
 
-Проверка `--check` сверяет источник и пакеты FurrOS. Окончательный набор пакетов Arch известен после синхронизации, когда pacman подготовил транзакцию. При прямом переходе на 4.7 и в `furros-update` дополнительная [проверка перед заменой файлов](https://man.archlinux.org/man/alpm-hooks.5.en) останавливает переход с совместимого Xorg на видео-ABI 28 или новее при установленном NVIDIA 580xx до 580.196.11 включительно. Учитывается выбранная версия драйвера, если он входит в ту же транзакцию. Остальные программы, вызывающие pacman напрямую, эту проверку не получают.
+The `--check` mode checks the FurrOS source and packages. The final set of Arch packages is known after synchronization, once pacman has prepared the transaction. In a direct migration to 4.7 and in `furros-update`, an additional [check before files are replaced](https://man.archlinux.org/man/alpm-hooks.5.en) stops the move from a compatible Xorg to video ABI 28 or newer when NVIDIA 580xx up to and including 580.196.11 is installed. The selected driver version is taken into account if it is part of the same transaction. Other programs that call pacman directly do not get this check.
 
-Если Xorg и NVIDIA уже несовместимы, выводится предупреждение. При установке с ISO установщик сверяет ABI выбранного Xorg перед разметкой диска и предлагает продолжить с nouveau, если выбранный модуль 580xx не подходит. Поддержку мониторов на конкретной карте проверьте отдельно.
+If Xorg and NVIDIA are already incompatible, a warning is shown. When installing from the ISO, the installer checks the ABI of the selected Xorg before partitioning the disk and offers to continue with nouveau if the selected 580xx module is not suitable. Check monitor support on your specific card separately.
 
-При загрузке в консоль вместо экрана входа соберите сведения без изменения настроек
+If you boot to a console instead of the login screen, collect information without changing any settings
 
 ```bash
 furros-session-report login
@@ -43,11 +43,11 @@ furros-drivers --display-report
 pacman -Q xorg-server xorg-server-common xf86-input-libinput nvidia-580xx-utils
 ```
 
-Метка `nvidia-xorg-abi` означает, что Xorg отклонил модуль NVIDIA. Модуль ядра при этом может работать. Это [наблюдалось с Xorg 26.1.0-4 и NVIDIA 580.196.11](https://bbs.archlinux.org/viewtopic.php?pid=2317307). Для восстановления используйте совместимый набор сервера, модулей ввода и драйвера. Не отключайте проверку ABI. Если обновление остановлено после синхронизации баз, не устанавливайте отдельные новые пакеты из этих баз до завершения полного обновления.
+The `nvidia-xorg-abi` label means that Xorg rejected the NVIDIA module. The kernel module may still be working. This [was seen with Xorg 26.1.0-4 and NVIDIA 580.196.11](https://bbs.archlinux.org/viewtopic.php?pid=2317307). To recover, use a compatible set of server, input modules and driver. Do not disable the ABI check. If the update stopped after the databases were synchronized, do not install individual new packages from those databases until the full update is complete.
 
-### Проверка установленной системы
+### Checking the installed system
 
-После перехода и перезагрузки проверьте результат
+After migrating and rebooting, check the result
 
 ```bash
 cat /usr/share/furros/build-version
@@ -57,44 +57,44 @@ furros-update --verify-keys
 furros-update --verify-boot
 ```
 
-Команда `--verify-keys` проверяет установленный сертификат, списки доверенных и отозванных ключей и доступную для чтения копию открытой базы pacman. Она выводит обнаруженные `.pacnew` для `pacman.conf` и списков зеркал Arch и FurrOS. Настройки остаются на месте. Проверка не скачивает пакеты и не подтверждает свежесть зеркала.
+The `--verify-keys` command checks the installed certificate, the lists of trusted and revoked keys and a readable copy of the public pacman database. It lists any `.pacnew` files found for `pacman.conf` and for the Arch and FurrOS mirror lists. The settings stay in place. The check does not download packages and does not confirm that the mirror is up to date.
 
-[Pacman отмечает отозванные ключи как отключённые](https://man.archlinux.org/man/pacman-key.8.en). Если старого ключа нет в локальном хранилище, при обработке списка возможна строка `No public key`. Сверяйте отпечаток действующего ключа с опубликованным для выпуска. Если он не подтверждён, отключён или старый ключ остался активным, остановите обновление и сохраните вывод. Не отключайте проверку подписей. Подробности о статусах приведены в [описании вывода GnuPG](https://github.com/gpg/gnupg/blob/master/doc/DETAILS).
+[Pacman marks revoked keys as disabled](https://man.archlinux.org/man/pacman-key.8.en). If the old key is not in the local keyring, a `No public key` line may appear while the list is processed. Compare the fingerprint of the active key with the one published for the release. If it is unconfirmed or disabled, or the old key is still active, stop the update and save the output. Do not disable signature checking. Details about the statuses are in the [GnuPG output description](https://github.com/gpg/gnupg/blob/master/doc/DETAILS).
 
-Перед слиянием `.pacnew` сравните его с рабочим файлом. Шаблон автономного образа может содержать только комментарий. Он не заменяет список сетевых зеркал.
+Before merging a `.pacnew` file, compare it with the active file. The offline image's template may contain only a comment. It does not replace the list of network mirrors.
 
-## Архивные сценарии
+## Archived scenarios
 
-Следующие инструкции пригодятся для разбора журнала незавершённого старого перехода. Для установки актуальной версии используйте [единый мигратор 4.7](#переход-на-47-для-arch).
+The following instructions are useful for understanding the log of an unfinished old migration. To install the current version, use the [single 4.7 migrator](#migrating-to-47-for-arch).
 
-## Переход на ветку 4.3
+## Migrating to the 4.3 branch
 
-Сохрани резервную копию данных и проверь загрузку с Live USB.
+Back up your data and test booting from a Live USB.
 
-Этот мигратор переводит поддерживаемые старые установки на версию **1.0-beta.4.3**. Команда `furros-update` использует настроенные зеркала. Список зеркал в пакетах 4.2 и 4.3 привязан к 4.2, поэтому успешное завершение команды само по себе не подтверждает переход между версиями. Без собственного незавершённого журнала мигратор остановится ещё до обращения к репозиторию.
+This migrator moves supported old installations to version **1.0-beta.4.3**. The `furros-update` command uses the configured mirrors. The mirror list in the 4.2 and 4.3 packages is tied to 4.2, so the command finishing successfully does not by itself confirm a move between versions. Without its own unfinished log, the migrator stops before contacting the repository.
 
-| Исходная установка | Что делать |
+| Original installation | What to do |
 |---|---|
-| 4.3.2.1 R4b на Arch | Используй `furros-update`. Если после миграции остались штатные адреса 4.2 или 4.3, [повтори мигратор R4b](R4.md) |
-| 4.3 или 4.3.2 на Arch | После завершения старой миграции и перезагрузки [обнови базовые пакеты до R4b](R4.md) |
-| 4.2 и старше, штатное ядро Arch и GRUB | Сначала выполните [проверку совместимости](#проверить-систему) |
-| Старый FurrBoot на UEFI | Загрузи запись FurrBoot через меню UEFI и выполни проверку ниже |
-| Старое ядро FurrOS или CachyOS на Legacy BIOS | Запусти проверку с `--check`. Для двухэтапного перехода нужен однозначно определяемый GRUB для BIOS или Limine на смонтированном разделе FAT |
+| 4.3.2.1 R4b on Arch | Use `furros-update`. If the standard 4.2 or 4.3 addresses remain after migrating, [run the R4b migrator again](R4.md) |
+| 4.3 or 4.3.2 on Arch | After the old migration is complete and you have rebooted, [update the base packages to R4b](R4.md) |
+| 4.2 and older, standard Arch kernel and GRUB | First run the [compatibility check](#check-the-system) |
+| Old FurrBoot on UEFI | Boot the FurrBoot entry from the UEFI menu and run the check below |
+| Old FurrOS or CachyOS kernel on Legacy BIOS | Run the check with `--check`. The two-stage migration needs a clearly identifiable GRUB for BIOS, or Limine on a mounted FAT partition |
 
-Для обычной 4.2 со штатным Arch и GRUB подтверждён переход через подписанный мигратор 4.3. Для ранних бет пригодность определяется проверкой профиля, подписей и загрузки. Установки с файлами FurrOS, скопированными из ISO, могли поставляться без репозитория `[furros]`. В таком случае `furros-update` обновляет пакеты из уже подключённых репозиториев и сообщает об отсутствии FurrOS, если пакет `furros-branding` установлен. Для перехода на 4.5 Arch через одну команду потребуется подписанный канал, доступный установленному обновлятору, и проверка перехода с каждой заявленной исходной версии. 4.5 Ubuntu LTS устанавливается отдельно из своего образа и использует APT.
+For a regular 4.2 with standard Arch and GRUB, migration through the signed 4.3 migrator is confirmed. For early betas, the check of the profile, signatures and booting determines whether it is suitable. Installations with FurrOS files copied from the ISO may have shipped without the `[furros]` repository. In that case `furros-update` updates packages from the repositories already connected and reports that FurrOS is missing if the `furros-branding` package is installed. Migrating to 4.5 Arch with a single command requires a signed channel available to the installed updater, and testing the migration from every listed source version. 4.5 Ubuntu LTS is installed separately from its own image and uses APT.
 
-Для базовых пакетов 4.3.2.1 R4b есть [сценарий с 4.3 и 4.3.2](R4.md).
+For the 4.3.2.1 R4b base packages, there is a [scenario from 4.3 and 4.3.2](R4.md).
 
-## Проверка перехода на R4b
+## Checking the migration to R4b
 
-В двух виртуальных машинах с UEFI проверен полный путь с оригинальных образов Beta 3 и Beta 4 через 4.3 до R4b. В обоих случаях прошли перезагрузки через FurrBoot, запуск `furros-update`, проверка контрольной суммы файла в домашнем каталоге и выход на экран входа. На Beta 3 оставили пакеты FurrOS из ISO, на Beta 4 установщик обновил их при установке. Для Beta 1 и Beta 2 исходные образы недоступны, полный переход с них не проверен.
+The full path from the original Beta 3 and Beta 4 images through 4.3 to R4b was tested in two UEFI virtual machines. In both cases, rebooting through FurrBoot, running `furros-update`, checking the checksum of a file in the home directory and reaching the login screen all worked. On Beta 3, the FurrOS packages from the ISO were kept; on Beta 4, the installer updated them during installation. The original images of Beta 1 and Beta 2 are not available, and a full migration from them has not been tested.
 
-В тесте 4.2 исходную версию воспроизвели установкой семи подписанных пакетов 4.2 в гостевую систему. После первого этапа мигратор попросил перезагрузиться. Выбрали штатное ядро Arch в FurrBoot и повторно запустили тот же мигратор. После перехода на 4.3 и очередной перезагрузки проверили мигратор R4b. Отдельно проверили переход с пакетами 4.3.2, повторный запуск и обновление базы через `furros-update`.
+In the 4.2 test, the original version was reproduced by installing seven signed 4.2 packages in the guest system. After the first stage, the migrator asked for a reboot. We chose the standard Arch kernel in FurrBoot and ran the same migrator again. After migrating to 4.3 and rebooting once more, we tested the R4b migrator. We separately tested migrating from the 4.3.2 packages, running it again and updating the base through `furros-update`.
 
 
-## Запуск мигратора Legacy
+## Running the Legacy migrator
 
-Приведённые ниже команды относятся к сохранённой копии старого мигратора и его подписи. Для новой установки или обновления используйте [инструкцию для 4.7](../../docs/4.7.md).
+The commands below apply to a saved copy of the old migrator and its signature. For a new installation or update, use the [4.7 instructions](../../docs/4.7.md).
 
 ~~~bash
 file=FurrOS-Migrate-Legacy-to-4.3.sh
@@ -103,23 +103,23 @@ echo "e8c2a3bf280ca333131b2d14296cdd4ee90f992e606ba36ffc1a9bf7ceba90cd  $file" |
   sudo bash "$file" --check
 ~~~
 
-Только после успешной проверки запусти `sudo bash FurrOS-Migrate-Legacy-to-4.3.sh`. Если мигратор запросит перезагрузку, выбери стандартное ядро Arch и повтори запуск из той же папки. При ошибке сохрани вывод, не продолжай переход и вернись к последней рабочей загрузочной записи. После завершения проверь `uname -r`, сеть и повторный вход в рабочий стол.
+Only after a successful check, run `sudo bash FurrOS-Migrate-Legacy-to-4.3.sh`. If the migrator asks for a reboot, choose the standard Arch kernel and run it again from the same folder. If there is an error, save the output, do not continue the migration and go back to the last working boot entry. When it finishes, check `uname -r`, the network and logging in to the desktop again.
 
-Мигратор параллельно проверяет HTTPS-зеркала Arch. Он предпочитает более свежую базу `extra.db`, а при одинаковой дате выбирает самое быстрое зеркало. Зеркала без даты остаются резервными. Если недоступен файл пакета или подписи, мигратор повторяет загрузку с другого зеркала до начала установки. План, связка ключей и проверка подписей остаются прежними. Список для проверки и установки выводится в журнале. Локальные тесты упорядочивания зеркал и конфигурации Pacman запускаются командой `python3 tools/migration/test_mirrors.py`.
+The migrator checks HTTPS Arch mirrors in parallel. It prefers a more recent `extra.db` database and picks the fastest mirror when the dates are equal. Mirrors without a date are kept as fallbacks. If a package or signature file is unavailable, the migrator retries the download from another mirror before installation starts. The plan, keyring and signature checking stay the same. The list for checking and installing is printed in the log. Local tests of mirror ordering and the Pacman configuration are run with `python3 tools/migration/test_mirrors.py`.
 
-## Продолжение после ошибки
+## Continuing after an error
 
-- `--inspect` показывает локальный профиль и стадию. `--check` проверяет подписи и план без установки пакетов. Оба режима создают журнал и прекращают проверку, если другой экземпляр мигратора меняет систему.
-- В режиме применения пакеты из подтверждённого плана сначала скачиваются в штатный кэш. Для установки используются те же проверенные индексы и изолированное хранилище ключей. Если зеркало перестало отдавать нужную версию, повторите проверку, чтобы получить новый план.
-- Если транзакция Pacman уже дошла до сохранения всех пакетов, следующий запуск проверит установленные версии и продолжит подготовку загрузки или конфигурации. Установка пакетов повторяется только тогда, когда мигратор не может подтвердить предыдущую транзакцию. Журналы находятся в `/var/lib/furros-migration/4.3`. Не удаляйте их до проверки загрузки.
-- Перед изменениями проверяется, что файловая система `/boot` смонтирована согласно `fstab`, а ESP соответствует GPT PARTUUID текущей записи UEFI. При повторном запуске эти идентификаторы сверяются с резервной копией. Загрузка через чужой ESP, несмонтированный `/boot` и смена раздела останавливают переход.
-- Резервные архивы `/boot` и отдельного ESP проверяются перед завершением перехода. Если пакет `filesystem` успел заменить `os-release` до запуска хука FurrOS, мигратор может продолжить по сохранённой информации о системе только на том же корневом разделе и подтоме.
-- Если прошивка сообщает, что Secure Boot включён, мигратор останавливается. Текущая процедура не обслуживает пользовательскую схему подписи загрузочных файлов. [Спецификация UEFI](https://uefi.org/specs/UEFI/2.10/03_Boot_Manager.html)
-- Если не удалось обновить меню FurrBoot, сохраните рабочую загрузочную запись и повторите запуск из того же проверенного архива. Настройка выбора ядра восстанавливается при ошибке генерации меню. Если загрузиться нельзя, используйте Live USB и заранее подготовленные резервные копии корня, базы Pacman и файлов загрузки.
+- `--inspect` shows the local profile and stage. `--check` checks the signatures and the plan without installing packages. Both modes create a log and stop checking if another instance of the migrator is changing the system.
+- In apply mode, packages from the confirmed plan are first downloaded to the standard cache. The same verified indexes and an isolated keyring are used for installation. If a mirror has stopped serving the required version, repeat the check to get a new plan.
+- If the Pacman transaction already got as far as saving all the packages, the next run checks the installed versions and continues preparing the boot or configuration. Package installation is repeated only when the migrator cannot confirm the previous transaction. The logs are in `/var/lib/furros-migration/4.3`. Do not delete them until you have tested booting.
+- Before making changes, the migrator checks that the `/boot` file system is mounted according to `fstab` and that the ESP matches the GPT PARTUUID of the current UEFI entry. On a repeat run these identifiers are compared with the backup. Booting through another ESP, an unmounted `/boot` or a changed partition stops the migration.
+- The backup archives of `/boot` and of a separate ESP are checked before the migration finishes. If the `filesystem` package replaced `os-release` before the FurrOS hook ran, the migrator can continue from the saved system information, but only on the same root partition and subvolume.
+- If the firmware reports that Secure Boot is on, the migrator stops. The current procedure does not support a custom scheme for signing boot files. [UEFI specification](https://uefi.org/specs/UEFI/2.10/03_Boot_Manager.html)
+- If the FurrBoot menu could not be updated, keep the working boot entry and run it again from the same verified archive. The kernel selection setting is restored if generating the menu fails. If you cannot boot, use a Live USB and the backups of the root, Pacman database and boot files that you prepared in advance.
 
-Фикстуры мигратора запускаются командой `PYTHONPATH=tools/furros_data python3 -m unittest discover -s tools/migration`. Они моделируют прерванные транзакции, проверку смонтированного ESP, выбор ядра и подписи. Проверка загрузки обновлённой системы выполняется отдельно на виртуальном или тестовом диске.
+The migrator fixtures are run with `PYTHONPATH=tools/furros_data python3 -m unittest discover -s tools/migration`. They simulate interrupted transactions, checking a mounted ESP, kernel selection and signatures. Booting an updated system is tested separately on a virtual or test disk.
 
-Чтобы собрать однопакетный скрипт из релизного коммита, укажите каталог с подписанным `furros-4.3-migration.tar.gz` и ключом ISO:
+To build the single-file script from a release commit, give the directory containing the signed `furros-4.3-migration.tar.gz` and the ISO key:
 
 ```bash
 export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
@@ -128,19 +128,19 @@ sha256sum FurrOS-4.3-Migrate.sh
 ```
 
 
-## Архивная инструкция для мигратора 4.2
+## Archived instructions for the 4.2 migrator
 
 
-Обычный режим миграции предназначен для FurrOS x86_64 с ядром Arch `linux` и GRUB. Он распознаёт установки со старым `[furros]` и установки, где файлы оформления скопированы с ISO. Для сборок со старой базой и FurrBoot предусмотрен режим `--from-legacy`. Проверка допускает `nvidia-open` при загрузке штатного ядра Arch без пакетов ядер FurrOS/CachyOS и репозиториев CachyOS в профиле FurrBoot. Если модуль NVIDIA не загружен, наличие `nvidia-utils`, `lib32-nvidia-utils`, `nvidia-settings` или `nvidia-prime` само по себе не мешает миграции. Зависимости этих пакетов проверяет Pacman. Установки с пакетами Deepin мигратор пока останавливает.
+The regular migration mode is for FurrOS x86_64 with the Arch `linux` kernel and GRUB. It recognizes installations with the old `[furros]` and installations whose theme files were copied from the ISO. For builds with an old base and FurrBoot, there is a `--from-legacy` mode. The check allows `nvidia-open` when the standard Arch kernel is booted, without FurrOS/CachyOS kernel packages or CachyOS repositories in the FurrBoot profile. If the NVIDIA module is not loaded, having `nvidia-utils`, `lib32-nvidia-utils`, `nvidia-settings` or `nvidia-prime` installed does not by itself prevent migration. Pacman checks the dependencies of these packages. For now, the migrator stops on installations with Deepin packages.
 
-Для NVIDIA DKMS нужны `dkms` и `modinfo`. Перед установкой мигратор сопоставляет версии `linux` и `linux-headers` с учётом плана Pacman. Перед перезагрузкой он проверяет модуль для ядра, указанного в пакете `linux`, и сверяет его с библиотеками NVIDIA, включая 32-битные. Если заголовки целы и драйвер подходит, после перезагрузки скрипт не запрашивает повторную установку тех же заголовков. Обновить их вместе с ядром по-прежнему можно. [Результаты проверок 4.6](../../docs/4.6-checks.md) включают сборку модуля в виртуальной машине. Для проверки вывода изображения нужна физическая видеокарта.
+NVIDIA DKMS needs `dkms` and `modinfo`. Before installing, the migrator compares the versions of `linux` and `linux-headers`, taking the Pacman plan into account. Before rebooting, it checks the module for the kernel named in the `linux` package and compares it with the NVIDIA libraries, including the 32-bit ones. If the headers are intact and the driver is suitable, the script does not ask to reinstall the same headers after the reboot. You can still update them together with the kernel. The [4.6 check results](../../docs/4.6-checks.md) include building the module in a virtual machine. Testing display output requires a physical graphics card.
 
-Финальный список поддержанных версий публикуется по результатам проверки на установленных системах. До проверки применяйте мигратор только на тестовой установке с резервной копией.
+The final list of supported versions is published based on checks on installed systems. Until then, use the migrator only on a test installation with a backup.
 
-## Запуск
+## Running it
 
-1. Сверьте полный отпечаток открытого ключа выпуска с официальной публикацией проекта. В ключевом файле должен быть ровно один основной ключ.
-2. Проверьте подпись архива и распакуйте его только при успешной проверке.
+1. Compare the full fingerprint of the public release key with the project's official publication. The key file must contain exactly one primary key.
+2. Check the archive signature and unpack it only if the check succeeds.
 
    ```bash
    gpg --show-keys --with-fingerprint furros-iso-signing.gpg
@@ -150,45 +150,45 @@ sha256sum FurrOS-4.3-Migrate.sh
      tar -xzf furros-4.2-migration.tar.gz -C furros-4.2-migration
    ```
 
-3. Перейдите в распакованный каталог и проверьте план.
+3. Go to the unpacked directory and check the plan.
 
    ```bash
    cd furros-4.2-migration
    sudo bash ./furros-migrate-4.2.sh --check
    ```
 
-4. Если проверка прошла и сценарий входит в опубликованный список поддержанных, запустите `sudo bash ./furros-migrate-4.2.sh`. Перезагрузитесь после успешного перехода и проверьте `furros-update`.
+4. If the check passed and your scenario is on the published list of supported ones, run `sudo bash ./furros-migrate-4.2.sh`. Reboot after a successful migration and check `furros-update`.
 
-Мигратор хранит копии конфигурации и затронутых файлов без владельца в `/var/lib/furros-migration/4.2`. После неудачной транзакции устраните указанную причину и повторите запуск из того же проверенного архива. Отозванный ключ не возвращайте. Директории пользователя и разметка диска не участвуют в миграции.
+The migrator keeps copies of the configuration and of the affected files that have no owner in `/var/lib/furros-migration/4.2`. After a failed transaction, fix the reported cause and run it again from the same verified archive. Do not bring back a revoked key. User directories and disk partitions are not part of the migration.
 
-В режиме `sudo bash ./furros-migrate-4.2.sh --inspect` можно проверить установленную версию, загрузчик, ядро и пакеты без доступа к репозиторию. Этот шаг не обновляет систему.
+With `sudo bash ./furros-migrate-4.2.sh --inspect`, you can check the installed version, bootloader, kernel and packages without access to the repository. This step does not update the system.
 
-Каждый запуск создаёт отдельный журнал в `/var/log/furros-migration/` и выводит его путь. В журнале есть этапы, проверенные версии и подписи пакетов, команды, вывод Pacman и причина остановки. Журнал доступен root. Перед отправкой проверьте, какие локальные пути и сведения о системе в него попали.
+Each run creates a separate log in `/var/log/furros-migration/` and prints its path. The log contains the stages, the verified package versions and signatures, commands, Pacman output and the reason for stopping. Only root can read the log. Before sending it, check which local paths and system information it contains.
 
-После ошибки интерактивный `FurrOS-4.2-Migrate.sh` предлагает подготовить отчёт. При запуске через `sudo` он сохраняет доступную пользователю копию `furros-migration-report-*.txt` в домашней папке. Проверьте этот файл и прикрепите его к задаче по ссылке, которую покажет скрипт.
+After an error, the interactive `FurrOS-4.2-Migrate.sh` offers to prepare a report. When run through `sudo`, it saves a user-readable copy, `furros-migration-report-*.txt`, in the home folder. Check this file and attach it to the issue at the link shown by the script.
 
-Действуют новые версии служб, хуков и скриптов FurrOS. Старые версии можно посмотреть в резервной копии. Настройки ввода KDE, Konsole и заставки сохраняются. Новые значения для этих файлов кладутся рядом с суффиксом `.furros-4.2`, если они отличаются. Действующие настройки Firefox объединяются с выпускной политикой отключения телеметрии.
+The new versions of the FurrOS services, hooks and scripts take effect. You can see the old versions in the backup. The KDE input, Konsole and splash screen settings are kept. New values for these files are placed next to them with the `.furros-4.2` suffix if they differ. The active Firefox settings are merged with the release policy that turns off telemetry.
 
-## Ранние сборки FurrOS на базе CachyOS
+## Early FurrOS builds based on CachyOS
 
-Режим `--from-legacy` предназначен для установленной FurrOS x86_64 с FurrBoot на UEFI, GRUB для BIOS или Limine на BIOS. Он работает в два запуска. Проверьте конфигурацию и подписи в режиме `--check`, затем сделайте резервную копию тестовой системы.
+The `--from-legacy` mode is for an installed FurrOS x86_64 with FurrBoot on UEFI, GRUB for BIOS, or Limine on BIOS. It works in two runs. Check the configuration and signatures in `--check` mode, then back up the test system.
 
 ```bash
 sudo bash ./furros-migrate-4.2.sh --from-legacy --check
 sudo bash ./furros-migrate-4.2.sh --from-legacy
 ```
 
-Первый запуск переустанавливает пакеты базы из официальных репозиториев Arch, ставит штатное ядро `linux` и добавляет его в меню FurrBoot. Старое ядро остаётся доступным. Если у установленных компонентов CachyOS нет замены в официальных репозиториях, мигратор останавливается и выводит список.
+The first run reinstalls the base packages from the official Arch repositories, installs the standard `linux` kernel and adds it to the FurrBoot menu. The old kernel stays available. If any installed CachyOS components have no replacement in the official repositories, the migrator stops and prints a list.
 
-Когда появится сообщение о завершении первого этапа, перезагрузитесь, выберите **Стандартное ядро** в FurrBoot и повторите `sudo bash ./furros-migrate-4.2.sh --from-legacy`. Второй запуск проверит активное ядро и обновит пакеты FurrOS. После этого FurrBoot будет предлагать штатное ядро по умолчанию. Запись FurrBoot в меню UEFI сохраняет своё имя.
+When you see the message that the first stage is complete, reboot, choose **Standard kernel** in FurrBoot and repeat `sudo bash ./furros-migrate-4.2.sh --from-legacy`. The second run checks the active kernel and updates the FurrOS packages. After that, FurrBoot offers the standard kernel by default. The FurrBoot entry in the UEFI menu keeps its name.
 
-На BIOS выберите штатное ядро Arch (`linux`) в существующем меню GRUB или Limine и повторите ту же команду после загрузки. Если мигратор обнаружит несколько возможных загрузчиков, проверьте, какой используется на этом ПК, прежде чем продолжать.
+On BIOS, choose the standard Arch kernel (`linux`) in the existing GRUB or Limine menu and repeat the same command after booting. If the migrator finds several possible bootloaders, check which one this PC uses before continuing.
 
-### Два пункта «FurrOS» вместо «Стандартного ядра»
+### Two "FurrOS" entries instead of "Standard kernel"
 
-Когда Arch `linux` уже назначен основным, FurrBoot показывает его на главном экране под именем **FurrOS** с подписью **Стандартное ядро**. В списке ядер два пункта могут называться одинаково. Выбирайте по подписи на главном экране. Если её нет и отдельной записи стандартного ядра тоже нет, сохраните отчёт и остановитесь.
+Once Arch `linux` has been set as the main kernel, FurrBoot shows it on the main screen under the name **FurrOS** with the label **Standard kernel**. Two entries in the kernel list may have the same name. Choose by the label on the main screen. If there is no label and no separate standard kernel entry either, save a report and stop.
 
-Проверьте запущенное ядро и владельца его файлов. Обе последние команды должны вывести `linux`.
+Check the running kernel and the owner of its files. The last two commands must both print `linux`.
 
 ~~~bash
 uname -r
@@ -196,70 +196,70 @@ cat "/usr/lib/modules/$(uname -r)/pkgbase"
 pacman -Qqo "/usr/lib/modules/$(uname -r)/pkgbase"
 ~~~
 
-Установленного пакета `linux` недостаточно. Переход продолжится только после загрузки этого ядра. Сохраните установленные ядра CachyOS (`linux-cachyos` или прежний `linux-furros`) и Zen для восстановления.
+Having the `linux` package installed is not enough. The migration continues only after that kernel has been booted. Keep the installed CachyOS (`linux-cachyos` or the earlier `linux-furros`) and Zen kernels for recovery.
 
-## Сборка подписанного архива 4.3
+## Building the signed 4.3 archive
 
-Задайте параметры обоих релизных ключей и репозитория из `BUILD.md`. Из чистого релизного checkout запустите:
+Set the parameters of both release keys and of the repository from `BUILD.md`. From a clean release checkout, run:
 
 ```bash
 export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 bash tools/migration/build.sh /path/to/out-signed
 ```
 
-Сборщик экспортирует только открытые ключи, помещает ключ репозитория и его отпечаток внутрь архива и проверяет подпись архива ключом выпуска. Пользователю нужен отпечаток ключа выпуска из отдельного доверенного канала.
+The builder exports only public keys, places the repository key and its fingerprint inside the archive and checks the archive signature with the release key. The user needs the release key fingerprint from a separate trusted channel.
 
-Для отдельной подписи на Windows задайте `FURROS_REPO_PUBLIC_KEY` с путём к открытому ключу репозитория, `FURROS_REPO_SIGNER` с его полным отпечатком и адрес `FURROS_REPO_URL`. Подготовьте архив без закрытых ключей:
+For separate signing on Windows, set `FURROS_REPO_PUBLIC_KEY` to the path of the public repository key, `FURROS_REPO_SIGNER` to its full fingerprint, and the `FURROS_REPO_URL` address. Prepare the archive without private keys:
 
 ```bash
 export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 bash tools/migration/build.sh /path/to/out --prepare
 ```
 
-Перенесите этот архив на машину подписи, создайте `furros-4.3-migration.tar.gz.sig` ключом ISO и проверьте подпись открытым ключом ISO перед публикацией.
+Move this archive to the signing machine, create `furros-4.3-migration.tar.gz.sig` with the ISO key and check the signature with the public ISO key before publishing.
 
-## Проверка обоих сценариев перед выпуском
+## Testing both scenarios before a release
 
-Если EFI-переменные недоступны, журнал различает отсутствие интерфейса UEFI, ошибку чтения переменных и отсутствие записи BootCurrent. Если точка монтирования efivarfs существует, мигратор может временно подключить её для чтения в отдельном пространстве монтирования. Миграция продолжится после проверки текущей записи FurrBoot и совпадения EFI-раздела.
+If the EFI variables are unavailable, the log distinguishes between a missing UEFI interface, an error reading the variables and a missing BootCurrent entry. If the efivarfs mount point exists, the migrator can temporarily mount it for reading in a separate mount namespace. The migration continues after checking the current FurrBoot entry and that the EFI partition matches.
 
-Одинаковая команда `--check` выбирает профиль автоматически по установленным пакетам, включённым репозиториям и сохранённой стадии перехода. `--from-legacy` остаётся доступен для явного выбора. Для профиля FurrBoot раздел EFI должен совпадать с GPT PARTUUID записи BootCurrent. Подписи и разрешение зависимостей проверяются с временной базой и временным хранилищем ключей. Для старого профиля результат первой проверки относится к первому этапу. После перехода на штатное ядро выполните `--check` ещё раз для второго этапа.
+The same `--check` command selects the profile automatically from the installed packages, enabled repositories and saved migration stage. `--from-legacy` is still available for an explicit choice. For the FurrBoot profile, the EFI partition must match the GPT PARTUUID of the BootCurrent entry. Signatures and dependency resolution are checked with a temporary database and a temporary keyring. For the old profile, the result of the first check applies to the first stage. After moving to the standard kernel, run `--check` again for the second stage.
 
-В старом профиле первый этап переходит на репозитории Arch и отключает прежние репозитории CachyOS. Другие сторонние репозитории не участвуют в миграции, но сохраняются в итоговой пользовательской конфигурации. Исходная конфигурация остаётся в резервной копии. Пакеты, отсутствующие в новом источнике, отдельно проверьте на совместимость и дальнейшую поддержку. В частности, сохранённый FurrBoot и старое ядро из тестового канала 4.2 не обновляются. Штатное ядро Arch становится основным только после проверки загрузки на втором этапе. Сохраните старый вход FurrBoot и запись Windows.
+In the old profile, the first stage moves to the Arch repositories and disables the previous CachyOS repositories. Other third-party repositories do not take part in the migration but are kept in the final user configuration. The original configuration stays in the backup. Separately check packages missing from the new source for compatibility and continued support. In particular, the preserved FurrBoot and the old kernel from the 4.2 test channel are not updated. The standard Arch kernel becomes the main one only after its boot is checked in the second stage. Keep the old FurrBoot entry and the Windows entry.
 
-Перед применением создайте согласованный снимок системных подтомов или полную резервную копию. В неё должны войти база Pacman, системный keyring и конфигурация. Сохраните копию отдельно от восстанавливаемого корня и проверьте доступ из rescue-среды. Мигратор дополнительно сохраняет `/boot`, смонтированный ESP, карту монтирования и сведения UEFI в `/var/lib/furros-migration/4.2/boot-recovery`. Скопируйте этот каталог на носитель восстановления. При откате верните корень и базу Pacman из одной точки, восстановите затронутые файлы загрузки на исходных разделах по UUID/PARTUUID и проверьте порядок загрузки по `efibootmgr.txt`. На общем ESP сохраняйте посторонние файлы, включая Windows. Восстановление корня выполняется из rescue-среды.
+Before applying the migration, create a consistent snapshot of the system subvolumes or a full backup. It must include the Pacman database, the system keyring and the configuration. Keep the copy separate from the root being restored and check that you can access it from a rescue environment. The migrator also saves `/boot`, the mounted ESP, the mount map and UEFI information in `/var/lib/furros-migration/4.2/boot-recovery`. Copy this directory to the recovery media. When rolling back, restore the root and the Pacman database from the same point, restore the affected boot files on the original partitions by UUID/PARTUUID and check the boot order against `efibootmgr.txt`. On a shared ESP, keep unrelated files, including those of Windows. The root is restored from a rescue environment.
 
-| Стенд | Что проверить |
+| Test setup | What to check |
 | --- | --- |
-| Первая бета на CachyOS, FurrBoot, два ядра, Windows на другом ESP | Автовыбор старого профиля, переход на официальные пакеты Arch, первая загрузка штатного ядра, второй этап, итоговая версия 4.2 и загрузка обеих ОС. |
-| 4.1 на чистом Arch, штатное ядро, GRUB | Автовыбор штатного профиля, один запуск применения, обновление 4.2, нормальная загрузка и сохранение пакетов, пользовательских файлов и конфигурации. |
-| Ошибка после установки базы или во время генерации меню | Повторный запуск восстанавливает меню без повторной транзакции первой стадии, если транзакция успела зафиксироваться. |
-| Повреждённая подпись, чужой ESP, несовместимая зависимость | Остановка до изменения установленных пакетов. |
-| Неудачная загрузка или прерванное обновление | Восстановление из резервной копии, проверка запуска старой FurrOS и Windows. |
+| First beta on CachyOS, FurrBoot, two kernels, Windows on another ESP | Automatic selection of the old profile, migration to official Arch packages, first boot of the standard kernel, the second stage, the final version 4.2 and booting both OSes. |
+| 4.1 on plain Arch, standard kernel, GRUB | Automatic selection of the standard profile, a single apply run, the 4.2 update, a normal boot, and keeping packages, user files and configuration. |
+| Error after the base is installed or while the menu is generated | A repeat run restores the menu without repeating the first-stage transaction, if the transaction was committed. |
+| Damaged signature, another ESP, incompatible dependency | Stops before changing the installed packages. |
+| Failed boot or interrupted update | Recovery from a backup, checking that the old FurrOS and Windows start. |
 
-Поддержку обеих исходных систем подтверждают прогонами на копиях реально установленных систем и проверкой отката. Результат проверки плана сам по себе не подтверждает загрузку.
+Support for both original systems is confirmed by runs on copies of really installed systems and by testing rollback. The result of checking the plan does not by itself confirm booting.
 
-## Один файл для пользователя
+## A single file for the user
 
-`bash FurrOS-4.2-Migrate.sh` запускает проверку и предлагает подтвердить установку. Для просмотра плана используйте `--check`. Сценарий запрашивает sudo один раз за запуск. На старой FurrOS после первого этапа нужно перезагрузиться, выбрать «Стандартное ядро» и выполнить ту же команду. На штатном профиле Arch и GRUB промежуточный перезапуск не нужен.
+`bash FurrOS-4.2-Migrate.sh` starts the check and asks you to confirm the installation. To see the plan, use `--check`. The script asks for sudo once per run. On an old FurrOS, after the first stage you need to reboot, choose "Standard kernel" and run the same command. On the standard Arch and GRUB profile, no intermediate restart is needed.
 
-В терминале выводятся проценты проверки подписей и установки. Сетевое ожидание и генерация файлов загрузки показываются отдельными стадиями. Подробный вывод сохраняется в журнал по указанному пути. Мигратор не запускает AUR-обновления.
+The terminal shows the percentage of signature checking and installation. Waiting for the network and generating boot files are shown as separate stages. Detailed output is saved to a log at the given path. The migrator does not run AUR updates.
 
-Собрать файл из текущих исходников, используя проверенные параметры и открытый ключ репозитория из подписанного архива:
+To build the file from the current source, using the verified parameters and the public repository key from the signed archive:
 
 ```bash
 export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 bash tools/migration/build-standalone.sh outputs/beta-4.3-migration outputs/FurrOS-4.3-Migrate.sh
 ```
 
-Сборщик проверяет подпись исходного архива и закреплённый отпечаток ключа ISO. В одиночном файле используется локальная версия мигратора. Её контрольная сумма защищает от повреждения вложения. Для публичной публикации подпишите готовый одиночный файл ключом релиза.
+The builder checks the signature of the original archive and the pinned fingerprint of the ISO key. The single file uses the local version of the migrator. Its checksum protects the attachment from damage. For public release, sign the finished single file with the release key.
 
-При переходе на репозитории Arch мигратор сохраняет явное правило `LocalFileSigLevel` для локальных пакетов. Если ранняя сборка потеряла это правило на первом этапе, второй этап берёт его из `pacman.conf.before`. Явная настройка в действующем конфиге имеет приоритет. Репозиторий `[furros]` по-прежнему требует доверенных подписей пакетов и индекса.
+When moving to the Arch repositories, the migrator keeps an explicit `LocalFileSigLevel` rule for local packages. If an early build lost this rule in the first stage, the second stage takes it from `pacman.conf.before`. An explicit setting in the active config takes priority. The `[furros]` repository still requires trusted signatures for packages and the index.
 
-Старые `furrboot` и `linux-furros` остаются для загрузки и восстановления. Поскольку тестовый канал 4.2 их не публикует, AUR-помощник может сообщить об их отсутствии в AUR. Это сообщение само по себе не мешает загрузке и не требует удаления пакетов.
+The old `furrboot` and `linux-furros` stay for booting and recovery. Because the 4.2 test channel does not publish them, an AUR helper may report that they are missing from the AUR. This message does not by itself prevent booting and does not require removing the packages.
 
 
-## Проверка обновления пакетов
+## Testing the package update
 
-В изолированном контейнере Arch штатная команда из пакета 4.2 сверилась с подписанной базой 4.2 и оставила branding на версии `1.0.r202612091659-1`. При проверке перехода с 4.3.2 на 4.3.2.1 использовали копию подписанной базы R4b и семь записей установленных пакетов 4.3.2. Pacman обновил branding до `1.0.r202612150306-1`. Повторная транзакция не потребовала изменений.
+In an isolated Arch container, the standard command from the 4.2 package checked against the signed 4.2 database and left branding at version `1.0.r202612091659-1`. To test the move from 4.3.2 to 4.3.2.1, we used a copy of the signed R4b database and seven entries of installed 4.3.2 packages. Pacman updated branding to `1.0.r202612150306-1`. A repeat transaction required no changes.
 
-Тест проверял пакеты FurrOS из локального зеркала. Зависимости pyside6, qt6-webengine, openssh, polkit, ufw и noto-fonts-cjk считались установленными. Загрузку системы и обновление пакетов Arch этим тестом не проверяли. Полный переход с Beta 1–4 через штатную команду не подтверждён.
+The test checked the FurrOS packages from a local mirror. The pyside6, qt6-webengine, openssh, polkit, ufw and noto-fonts-cjk dependencies were treated as installed. This test did not check booting the system or updating the Arch packages. A full migration from Beta 1–4 with the standard command is not confirmed.

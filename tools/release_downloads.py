@@ -69,7 +69,7 @@ def table(directory, version, keyring, preview=False, *, candidate=None):
             raise ValueError("Invalid candidate tag for these images")
         tag = candidate
     url = f"https://github.com/FurrOS-linux/FurrOS/releases/download/{tag}/"
-    rows = ["| ISO | Файлы |", "|---|---|"]
+    rows = ["| ISO | Files |", "|---|---|"]
     editions = [("Lite", "furros"), ("Offline", "furros-offline")]
     if version in ("1.0-beta.4.5", "1.0-beta.4.6"):
         editions = [("Ubuntu LTS", "furros-ubuntu"), ("Arch Lite", "furros"), ("Arch Offline", "furros-offline")]

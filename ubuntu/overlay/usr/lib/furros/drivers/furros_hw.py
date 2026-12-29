@@ -136,41 +136,41 @@ def plan(cards=None, multilib=False, laptop=None, vm=None):
             drv = _pick_nvidia_pkg("open")
             pk += [drv, "nvidia-settings"]
             res["early_kms"] = ["nvidia", "nvidia_modeset", "nvidia_uvm", "nvidia_drm"]
-            res["notes"].append(("ok", "{0}: драйвер NVIDIA (открытые модули)", [names]))
+            res["notes"].append(("ok", "{0}: NVIDIA driver (open modules)", [names]))
         elif chosen_fam == "legacy":
             drv = _pick_nvidia_pkg("legacy")
             pk += [drv, "nvidia-settings"]
             res["early_kms"] = ["nvidia", "nvidia_modeset", "nvidia_uvm", "nvidia_drm"]
-            res["notes"].append(("ok", "{0}: фирменный драйвер NVIDIA из репозитория Ubuntu", [names]))
+            res["notes"].append(("ok", "{0}: proprietary NVIDIA driver from the Ubuntu repository", [names]))
         else:
             pk.append("xserver-xorg-video-nouveau")
-            res["notes"].append(("warn", "{0}: старая карта NVIDIA (Kepler/Fermi) — используется свободный драйвер nouveau", [names]))
+            res["notes"].append(("warn", "{0}: older NVIDIA card (Kepler/Fermi), using the free nouveau driver", [names]))
 
     for c in cards:
         if c["vendor"] == NVIDIA:
             continue
         elif c["vendor"] == AMD:
             pk += ["mesa-va-drivers"]
-            res["notes"].append(("ok", "{0}: драйвер AMD (amdgpu)", [c["name"]]))
+            res["notes"].append(("ok", "{0}: AMD driver (amdgpu)", [c["name"]]))
         elif c["vendor"] == INTEL:
             pk += ["intel-media-va-driver"]
             if _apt_has("i965-va-driver"):
                 pk.append("i965-va-driver")
-            res["notes"].append(("ok", "{0}: драйвер Intel", [c["name"]]))
+            res["notes"].append(("ok", "{0}: Intel driver", [c["name"]]))
         else:
-            res["notes"].append(("ok", "{0}: стандартный драйвер", [c["name"]]))
+            res["notes"].append(("ok", "{0}: standard driver", [c["name"]]))
 
     if res["nvidia"] in ("open", "legacy") and laptop and vendors & {AMD, INTEL}:
         pk.append("nvidia-prime")
-        res["notes"].append(("ok", "Две видеокарты: игры можно запускать на NVIDIA через prime-select / offload", []))
+        res["notes"].append(("ok", "Two graphics cards: run games on NVIDIA with prime-select / offload", []))
 
     if fingerprint_reader():
         pk.append("fprintd")
-        res["notes"].append(("ok", "Сканер отпечатков пальцев: вход по пальцу (fprintd)", []))
+        res["notes"].append(("ok", "Fingerprint reader: log in with your finger (fprintd)", []))
 
     for name in broadcom_wl_wifi():
         pk.append("bcmwl-kernel-source")
-        res["notes"].append(("ok", "{0}: драйвер Wi-Fi Broadcom (bcmwl-kernel-source)", [name]))
+        res["notes"].append(("ok", "{0}: Broadcom Wi-Fi driver (bcmwl-kernel-source)", [name]))
 
     if vm == "oracle":
         pk += ["virtualbox-guest-utils", "virtualbox-guest-x11"]
@@ -182,7 +182,7 @@ def plan(cards=None, multilib=False, laptop=None, vm=None):
         if _apt_has("linux-cloud-tools-generic"):
             pk.append("linux-cloud-tools-generic")
     if not cards:
-        res["notes"].append(("warn", "Видеокарту определить не удалось, поставлю универсальный драйвер", []))
+        res["notes"].append(("warn", "Could not identify the graphics card, using the universal driver", []))
 
     seen, out = set(), []
     for p in pk:
@@ -231,18 +231,18 @@ NVIDIA_SLEEP_FIX = (
 
 def main(argv):
     p = for_kernels(plan(multilib=multilib_enabled()), installed_kernels())
-    print("🐾 FurrOS (Ubuntu LTS): видеокарты / graphics cards\n")
+    print("🐾 FurrOS (Ubuntu LTS): graphics cards\n")
     for level, text, args in p["notes"]:
         print(("  ✓ " if level == "ok" else "  ! ") + text.format(*args))
     missing = [x for x in p["packages"] if not _installed(x)]
-    print("\nНужные пакеты / packages:", " ".join(p["packages"]))
+    print("\nPackages needed:", " ".join(p["packages"]))
     if not missing:
-        print("✓ Всё уже установлено / everything is installed")
+        print("✓ Everything is already installed")
     else:
-        print("Не хватает / missing:", " ".join(missing))
+        print("Missing:", " ".join(missing))
     if "--install" not in argv:
         if missing:
-            print("\nПоставить: sudo furros-drivers --install")
+            print("\nTo install: sudo furros-drivers --install")
         return 0
     if missing:
         env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
@@ -257,7 +257,7 @@ def main(argv):
     if p["early_kms"]:
         subprocess.run(["sh", "-c", NVIDIA_SLEEP_FIX], check=False)
     subprocess.run(["update-initramfs", "-u"], check=False)
-    print("✓ Готово. Перезагрузи компьютер / Done, please reboot")
+    print("✓ Done. Please reboot")
     return 0
 
 
@@ -265,11 +265,11 @@ def legacy_nvidia(_argv):
     """Install legacy NVIDIA driver ONLY if the GPU is Maxwell/Pascal/Volta (never on Kepler < 0x1340)."""
     nv = [c for c in gpus() if c["vendor"] == NVIDIA]
     if not nv:
-        print("Карта NVIDIA не обнаружена / No NVIDIA card detected.")
+        print("No NVIDIA card detected.")
         return 1
     if any(nvidia_family(c["device"]) == "nouveau" for c in nv):
-        print("! Эта видеокарта NVIDIA слишком старая (Kepler/Fermi) для драйверов 535+/580+.")
-        print("  Оставляю свободный драйвер nouveau, чтобы экран не погас после перезагрузки.")
+        print("! This NVIDIA graphics card is too old (Kepler/Fermi) for the 535+/580+ drivers.")
+        print("  Keeping the free nouveau driver so the screen does not go dark after rebooting.")
         return 1
     drv = _pick_nvidia_pkg("legacy")
     hdrs = [k.replace("linux-", "linux-headers-", 1) for k in installed_kernels()]
@@ -282,7 +282,7 @@ def legacy_nvidia(_argv):
         return r
     fix_cmd = ["sh", "-c", f"{NVIDIA_SLEEP_FIX} && update-initramfs -u"]
     subprocess.run(["sudo", *fix_cmd] if os.geteuid() != 0 else fix_cmd, check=False)
-    print("✓ Готово. Перезагрузи компьютер / Done, please reboot")
+    print("✓ Done. Please reboot")
     return 0
 
 
@@ -291,5 +291,5 @@ if __name__ == "__main__":
     if "--nvidia-legacy" in args:
         sys.exit(legacy_nvidia(args))
     if "--install" in args and os.geteuid() != 0:
-        sys.exit("Запусти через sudo: sudo furros-drivers --install")
+        sys.exit("Run with sudo: sudo furros-drivers --install")
     sys.exit(main(args))

@@ -234,7 +234,7 @@ exec /usr/bin/sway "$@"
             {
                 let _ = writeln!(
                     out,
-                    "@@W Проигрыватель живых обоев недоступен. Будет показан статический кадр."
+                    "@@W The live wallpaper player is unavailable. A still frame will be shown."
                 );
             }
         }

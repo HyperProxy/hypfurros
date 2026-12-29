@@ -855,7 +855,7 @@ impl App {
         self.st.snapshots_count.replace("{n}", &n.to_string()).replace("{t}", &latest)
     }
 
-    /// "Сегодня, 21:40" / "Вчера, 23:12" / "8 ноября, 18:30"
+    /// "Today, 21:40" / "Yesterday, 23:12" / "8 November, 18:30"
     fn when(&self, d: Stamp) -> String {
         let c = &self.clock;
         let today = days(c.y, c.mo, c.d);

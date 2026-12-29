@@ -1,83 +1,83 @@
-# FurrOS на Ubuntu 26.04
+# FurrOS on Ubuntu 26.04
 
 ## 4.6 RC2
 
-Проверяемый образ `furros-ubuntu-1.0-beta.4.6-x86_64.iso` имеет SHA-256 `bc8752bcd6612e90cc3c6f1125a2130bde6f654f52f57bca3a8a38b0f6ec0386`. Для [сводного отчёта](../docs/4.6-checks.md) использовались виртуальные машины с отдельными тестовыми дисками.
+The image being tested, `furros-ubuntu-1.0-beta.4.6-x86_64.iso`, has SHA-256 `bc8752bcd6612e90cc3c6f1125a2130bde6f654f52f57bca3a8a38b0f6ec0386`. The [summary report](../docs/4.6-checks.md) used virtual machines with separate test disks.
 
-| Проверка | Результат |
+| Check | Result |
 | --- | --- |
-| Casper, без сети | Загрузился Xfce. В сеансе Live проверены активная тема adw-gtk3-dark, значки Papirus-Dark и запуск установщика, Центра управления и «Школы Лапы» под обычным пользователем. Защита AppArmor оставалась включённой. |
-| Установщик | Проверили открытие «Школы Лапы» по кнопке приветствия и урок по пакетам APT. Для немецкого интерфейса при размере клиентской области 1280×749 подтвердили, что флажок согласия виден полностью, а продолжение доступно только после принятия условий. |
-| Xfce, UEFI, Btrfs | Установщик без сети уменьшил тестовый NTFS, сохранил контрольный файл и исходные разделы EFI и MSR. Выбраны снимки, специальные возможности и Bluetooth. После извлечения ISO прошли проверки загрузки, подтомов, пакетов, активного UFW и диспетчера входа. |
-| Обновление ядра | В установленной системе прошла проверка хука FurrBoot. Временный запуск из среды восстановления с неподключённым EFI-разделом отдельно проверяется скриптом `test-kernel-hook.sh`. |
-| Пакеты 4.5 → 4.6 | Проверили обновление в отдельной копии корня и на установленной с публичного ISO системе. Единый скрипт подключил подписанный источник. Через APT обновились семь пакетов проекта. Новая зависимость Qt получена из подписанного индекса Ubuntu. После повторного обновления и загрузки без тестового носителя проверили SDDM, открытие «Школы Лапы» и сохранность пользовательского файла. |
+| Casper, no network | Xfce booted. In the Live session we checked the active adw-gtk3-dark theme, the Papirus-Dark icons, and starting the installer, Control Center and Lapa's School as a regular user. AppArmor protection stayed on. |
+| Installer | We checked opening Lapa's School with the button on the welcome screen and the lesson on APT packages. For the German interface with a 1280×749 client area, we confirmed that the consent checkbox is fully visible and that you can continue only after accepting the terms. |
+| Xfce, UEFI, Btrfs | Without a network, the installer shrank the test NTFS and preserved the control file and the original EFI and MSR partitions. Snapshots, accessibility features and Bluetooth were selected. After the ISO was removed, the checks of booting, subvolumes, packages, active UFW and the display manager passed. |
+| Kernel update | The FurrBoot hook check passed on the installed system. A temporary run from a recovery environment with the EFI partition not mounted is tested separately by the `test-kernel-hook.sh` script. |
+| Packages 4.5 → 4.6 | We tested the update in a separate copy of the root and on a system installed from the public ISO. The single script connected the signed source. Seven project packages were updated through APT. The new Qt dependency came from the signed Ubuntu index. After repeating the update and booting without the test media, we checked SDDM, opening Lapa's School and that a user file was preserved. |
 
-Тестовый диск с NTFS моделирует разметку и сохранение данных. Загрузка настоящей Windows, её обновление и BitLocker требуют отдельной проверки.
+The test disk with NTFS simulates the partition layout and data preservation. Booting real Windows, updating it and BitLocker require separate testing.
 
-## Архив проверок 4.5
+## Archive of 4.5 checks
 
-Проверки выполнялись в изолированных ВМ VirtualBox и QEMU/KVM без подключения дисков хоста. Ранние образы подписаны тестовым ключом. Сборка qa45h подписана ключом проекта.
+The checks were done in isolated VirtualBox and QEMU/KVM VMs with no host disks attached. Early images are signed with a test key. The qa45h build is signed with the project key.
 
-| Проверка | Результат |
+| Check | Result |
 | --- | --- |
-| BIOS, Btrfs, Xfce | Первая тестовая сборка загрузилась после установки. Тема GRUB с тех пор изменена. |
-| UEFI, Ubuntu 4.5, сеть отключена | Live запустил установщик. Из терминала Live выполнена установка через Rust-бэкенд на пустой виртуальный диск 32 ГиБ. После извлечения ISO FurrBoot загрузил Xfce и приветствие. |
-| Windows Downloader | 118 тестов. Проверены выбор Ubuntu по умолчанию, переключение на Arch и отказ при неполном наборе файлов 4.5. |
-| Установщик | 122 теста бэкенда и 18 тестов интерфейса и ресурсов. |
-| COSMIC и Niri | Установка в отдельных временных слоях поверх Ubuntu. Проверены файлы сеансов и конфигурация Niri. Вход в COSMIC прошёл. На qa45e Niri установился, но без 3D сессия осталась без изображения. |
-| DDE | По согласованию исключён из Ubuntu. Остаётся в Arch. |
-| Загрузка без флешки | Виртуальный диск GPT, EFI 100 МиБ, NTFS 8 ГиБ. Через EFI-шаблон загрузчика запущена Ubuntu Live из файла на NTFS. После копирования в память NTFS размонтирован. |
-| Установка рядом с NTFS | Сборка с SHA-256 `b1bec36953244a2ec7a9c36a0624194c54d385cf039e7f15497428c5cd001e44`. Установка Xfce без сети через Rust в свободную область. Контрольный файл и SHA-256 ISO на NTFS сохранены. После перезагрузки через FurrBoot открылся Xfce и экран приветствия. |
+| BIOS, Btrfs, Xfce | The first test build booted after installation. The GRUB theme has changed since then. |
+| UEFI, Ubuntu 4.5, network off | Live started the installer. From the Live terminal, installation was done through the Rust backend onto an empty 32 GiB virtual disk. After the ISO was removed, FurrBoot booted Xfce and the welcome screen. |
+| Windows Downloader | 118 tests. Checked that Ubuntu is selected by default, switching to Arch, and refusal when the 4.5 file set is incomplete. |
+| Installer | 122 backend tests and 18 interface and resource tests. |
+| COSMIC and Niri | Installed in separate temporary layers on top of Ubuntu. Checked the session files and the Niri configuration. Logging in to COSMIC worked. On qa45e Niri installed, but without 3D the session had no picture. |
+| DDE | Excluded from Ubuntu by agreement. It remains in Arch. |
+| Booting without a USB drive | A GPT virtual disk, 100 MiB EFI, 8 GiB NTFS. Ubuntu Live was started from a file on NTFS through the downloader's EFI template. After copying to memory, NTFS was unmounted. |
+| Installing next to NTFS | Build with SHA-256 `b1bec36953244a2ec7a9c36a0624194c54d385cf039e7f15497428c5cd001e44`. Xfce was installed without a network through Rust into the free area. The control file and the SHA-256 of the ISO on NTFS were preserved. After rebooting through FurrBoot, Xfce and the welcome screen opened. |
 
-На виртуальном диске отсутствовали Windows и Windows Boot Manager. Выбор загрузки из Windows, изменение размера системного раздела, BitLocker и возврат в Windows не проверялись. Образ выше предшествует изменениям наборов приложений.
+Windows and Windows Boot Manager were not present on the virtual disk. Choosing the boot from Windows, resizing the system partition, BitLocker and returning to Windows were not tested. The image above predates the changes to the app sets.
 
-## Следующая сборка 4.5
+## Next 4.5 build
 
-SHA-256 ISO `ab0ff68a12093bb9e213965b3a7d9ab3a10e7248fc6e879dabc4b7dd2aa27f4e`. Проверена тестовая подпись. EXE с хешами Ubuntu и двух тестовых Arch имеет SHA-256 `f4cab0d76dc36d430ff1c04b37c44bc46e2673394736121dc5179463db5a7fab`. Образы Arch для проверки загрузки используют базу пакетов 4.3.2.1.
+ISO SHA-256 `ab0ff68a12093bb9e213965b3a7d9ab3a10e7248fc6e879dabc4b7dd2aa27f4e`. The test signature was checked. The EXE with the hashes of Ubuntu and two test Arch images has SHA-256 `f4cab0d76dc36d430ff1c04b37c44bc46e2673394736121dc5179463db5a7fab`. The Arch images for boot testing use the 4.3.2.1 package base.
 
-Повторный тест нового ISO на виртуальном GPT-диске прошёл. Из Live запущен Rust-бэкенд без сети, в свободной области создан Btrfs. Установка дошла до 100%. После неё совпали контрольный файл и SHA-256 ISO на NTFS. FurrBoot загрузил установленную Xfce до приветствия. В прошивке ВМ сохранилась запись от предыдущего тестового диска, efibootmgr предупредил о совпадении названий. Реальную Windows и взаимодействие с Windows Boot Manager этот тест не проверяет.
+A repeat test of the new ISO on a virtual GPT disk passed. The Rust backend was started from Live without a network, and Btrfs was created in the free area. The installation reached 100%. Afterwards the control file and the SHA-256 of the ISO on NTFS matched. FurrBoot booted the installed Xfce to the welcome screen. An entry from the previous test disk remained in the VM firmware, and efibootmgr warned that the names matched. This test does not check real Windows or interaction with Windows Boot Manager.
 
-В отдельных слоях поверх предыдущего тестового образа проверены следующие компоненты.
+The following components were tested in separate layers on top of the previous test image.
 
-- Xvfb подтвердил запуск оконных менеджеров i3, bspwm, Qtile, Awesome и MATE (Marco). Установка MATE сохраняет политики Firefox при конфликте файлов.
-- Budgie запустил labwc и панель. Niri, Sway, COSMIC, KWin и GNOME Shell создали вывод Wayland. Это проверка компонентов без полноценного входа через SDDM.
-- LXQt проверен отдельно без Awesome, результаты ниже. Вложенный сеанс Cinnamon завершился с ошибкой, поэтому отдельно выполнен полноценный тест ниже. Hyprland не получил устройство DRM или требуемые протоколы вложенного дисплея.
-- Проверены сведения Flathub о семи приложениях. Проверена обработка очереди на Flatseal и отказ для неизвестного идентификатора. Для остальных приложений нужна проверка установки при первом запуске.
+- Xvfb confirmed that the i3, bspwm, Qtile, Awesome and MATE (Marco) window managers start. Installing MATE keeps the Firefox policies when files conflict.
+- Budgie started labwc and the panel. Niri, Sway, COSMIC, KWin and GNOME Shell created Wayland output. This is a component check without a full login through SDDM.
+- LXQt was tested separately without Awesome, results below. A nested Cinnamon session ended with an error, so a full test was done separately, below. Hyprland did not get a DRM device or the protocols it requires from the nested display.
+- Flathub information about seven apps was checked. Queue processing was tested on Flatseal, along with refusal for an unknown identifier. The other apps need an installation test on first start.
 
-## Установка с сетью
+## Installing with a network
 
-В чистой ВМ с диском 40 ГиБ и UEFI установлена Cinnamon через Rust-бэкенд с ISO `ab0ff68a…`. Проверены завершение установки, загрузка без ISO, автоматический вход через SDDM, сеанс X-Cinnamon с Muffin, окно приветствия и пустой вывод `dpkg --audit`. Тест выполнялся с Firefox без остальных дополнительных приложений.
+Cinnamon was installed in a clean VM with a 40 GiB disk and UEFI through the Rust backend with ISO `ab0ff68a…`. We checked that installation finished, booting without the ISO, automatic login through SDDM, the X-Cinnamon session with Muffin, the welcome window and empty `dpkg --audit` output. The test was done with Firefox and no other additional apps.
 
-Отдельная установка LXQt с Firefox, LibreOffice, мультимедиа, Bluetooth и Snapper прошла на чистой ВМ. При первом входе LXQt предложил выбрать оконный менеджер. Выбран Openbox, открылось приветствие. Проверены пустой вывод `dpkg --audit` и активный таймер snapper-cleanup. В исходники после этого добавлен шаблон session.conf с Openbox для первого запуска. Его надо проверить в следующем ISO.
+A separate LXQt installation with Firefox, LibreOffice, multimedia, Bluetooth and Snapper passed on a clean VM. On the first login, LXQt asked to choose a window manager. Openbox was chosen and the welcome screen opened. Empty `dpkg --audit` output and an active snapper-cleanup timer were checked. A session.conf template with Openbox for the first start was added to the source afterwards. It needs to be tested in the next ISO.
 
-Сборка с `-PublicChannel -LiveBundle` включает оба EFI-шаблона и хеши всех трёх ISO. Тестовый EXE принимает метаданные публичного канала. До публикации 4.5 он продолжает выбирать последнюю публичную версию. Проверка 4.5 выполнялась с тестовыми данными о релизе.
+A build with `-PublicChannel -LiveBundle` includes both EFI templates and the hashes of all three ISOs. The test EXE accepts public channel metadata. Until 4.5 is published, it keeps choosing the latest public version. The 4.5 check was done with test release data.
 
-## Повторная проверка
+## Repeat check
 
-Запускать в одноразовой ВМ Ubuntu 26.04. После сборки заменить путь на каталог chroot из журнала сборки.
+Run this in a disposable Ubuntu 26.04 VM. After the build, replace the path with the chroot directory from the build log.
 
 ```bash
 sudo unshare --mount --propagation private bash ubuntu/test-desktop.sh /path/to/chroot niri
 sudo unshare --mount --propagation private bash ubuntu/test-desktop.sh /path/to/chroot cosmic
 ```
 
-Для подготовки файлов публикации `ubuntu/prepare-assets.sh` требует переменную `FURROS_RELEASE_FINGERPRINT` с полным отпечатком основного ключа из доверенного источника. Проверка выполняется до создания каталога с частями ISO.
+To prepare the files for publishing, `ubuntu/prepare-assets.sh` requires the `FURROS_RELEASE_FINGERPRINT` variable with the full fingerprint of the primary key from a trusted source. The check runs before the directory with the ISO parts is created.
 
-## Проверка пакетов 16 декабря
+## Package check, December 16
 
-ISO с SHA-256 `547e5c443f399d5dc96249d2a84344a5434ca31da81d4881139ba585819345e3` прошёл тестовую подпись. При регистрации DEB в отдельном слое обнаружен конфликт между furros-branding и plasma-discover-notifier. Из списка файлов брендинга исключён принадлежащий Ubuntu файл Discover. В сборку добавлена обязательная регистрация пакетов в dpkg. Этот ISO выпущен до исправления и не предназначен для публикации.
+The ISO with SHA-256 `547e5c443f399d5dc96249d2a84344a5434ca31da81d4881139ba585819345e3` passed test signing. Registering the DEBs in a separate layer revealed a conflict between furros-branding and plasma-discover-notifier. The Discover file that belongs to Ubuntu was removed from the branding file list. Mandatory registration of packages in dpkg was added to the build. This ISO was made before the fix and is not meant for publication.
 
-Проверены 121 тест Rust-бэкенда, 18 тестов интерфейса и ресурсов, 6 тестов загрузки FurrBoot и сборка для x86_64-unknown-uefi. Внешняя подпись индекса APT проверена на временном ключе, подмена Release после подписи отклонена. Скрипт `bash ubuntu/test-update.sh` проверяет отказ при ошибках dpkg, обновления индексов, скачивания, установки и Flatpak.
+We checked 121 Rust backend tests, 18 interface and resource tests, 6 FurrBoot boot tests and the build for x86_64-unknown-uefi. The external signature of the APT index was checked with a temporary key, and a Release tampered with after signing was rejected. The `bash ubuntu/test-update.sh` script checks refusal on errors from dpkg, index updates, downloading, installation and Flatpak.
 
-В первой установке Hyprland на VirtualBox без 3D автологин вернул пользователя в SDDM. Журнал содержал ошибку Mesa EGL. Для следующей проверки добавлены программный рендеринг в ВМ, конфигурация для Hyprland 0.53, выбранные раскладки и пакеты меню, терминала и панели.
+In the first Hyprland installation on VirtualBox without 3D, autologin returned the user to SDDM. The log contained a Mesa EGL error. For the next check we added software rendering in the VM, a configuration for Hyprland 0.53, the selected keyboard layouts, and menu, terminal and panel packages.
 
-## Пересборка с регистрацией DEB
+## Rebuild with DEB registration
 
-Тестовый ISO `b1bec36953244a2ec7a9c36a0624194c54d385cf039e7f15497428c5cd001e44` собран с регистрацией локальных пакетов. Проверены подпись разработчика тестовой сборки и контрольная сумма после копирования. Проверка загрузки этого ISO выполняется отдельно. Образ не имеет релизной подписи.
+The test ISO `b1bec36953244a2ec7a9c36a0624194c54d385cf039e7f15497428c5cd001e44` was built with local packages registered. The test build developer's signature and the checksum after copying were checked. Booting this ISO is tested separately. The image has no release signature.
 
-### Матрица пакетов
+### Package matrix
 
-Все 15 графических окружений прошли `ubuntu/test-desktop.sh` на отдельных временных слоях первой сборки с исправленным локальным APT-репозиторием. Проверены установка DEB проекта и пакетов из `src/installer/rust/ubuntu-desktops.tsv`, наличие файла сеанса, отсутствие сообщений `dpkg --audit` и дополнительно `niri validate`. Прошли Xfce, KDE Plasma, GNOME, MATE, Cinnamon, LXQt, Budgie, i3, Sway, bspwm, Awesome, Qtile, Niri, Hyprland и COSMIC. Этот тест не запускает сеанс через SDDM. Для повторения на одноразовом сборщике после завершения сборки выполните
+All 15 graphical desktops passed `ubuntu/test-desktop.sh` in separate temporary layers of the first build with the fixed local APT repository. We checked installing the project DEBs and the packages from `src/installer/rust/ubuntu-desktops.tsv`, that the session file exists, that `dpkg --audit` reports nothing, and additionally `niri validate`. Xfce, KDE Plasma, GNOME, MATE, Cinnamon, LXQt, Budgie, i3, Sway, bspwm, Awesome, Qtile, Niri, Hyprland and COSMIC passed. This test does not start a session through SDDM. To repeat it on a disposable build machine after the build finishes, run
 
 ```bash
 while read -r desktop session packages; do
@@ -86,62 +86,62 @@ while read -r desktop session packages; do
 done <src/installer/rust/ubuntu-desktops.tsv
 ```
 
-## Внешняя подпись
+## External signing
 
-Для изолированной сборки задайте `FURROS_EXTERNAL_SIGNER` как абсолютный путь к локальному обработчику подписания, `FURROS_SIGN_KEY` и `FURROS_ISO_KEY` как разные полные отпечатки (40 символов в верхнем регистре). `FURROS_REPO_PUBLIC_KEY` и `FURROS_ISO_PUBLIC_KEY` указывают на отдельные публичные сертификаты. Каталог секретных ключей на сборщике не нужен.
+For an isolated build, set `FURROS_EXTERNAL_SIGNER` to the absolute path of a local signing handler, and `FURROS_SIGN_KEY` and `FURROS_ISO_KEY` to different full fingerprints (40 uppercase characters). `FURROS_REPO_PUBLIC_KEY` and `FURROS_ISO_PUBLIC_KEY` point to separate public certificates. The build machine does not need a secret key directory.
 
-Обработчик получает два аргумента. Для `apt` и абсолютного пути к `Release` он должен вернуть в тот же каталог отсоединённую подпись `Release.gpg` и подписанный текст `InRelease`. Для `iso` и абсолютного пути к образу требуется подпись с суффиксом `.sig`. Перед подписанием сверьте состав пакетов и контрольные суммы с проверенной сборкой. Закрытые ключи остаются на подписывающей машине. Сборка проверяет обе подписи APT, сравнивает открытый текст с оригиналом и проверяет отпечаток подписанта ISO.
+The handler receives two arguments. For `apt` and the absolute path to `Release`, it must return a detached `Release.gpg` signature and the signed `InRelease` text in the same directory. For `iso` and the absolute path to the image, a signature with the `.sig` suffix is required. Before signing, compare the package contents and checksums with the verified build. The private keys stay on the signing machine. The build checks both APT signatures, compares the plain text with the original and checks the fingerprint of the ISO signer.
 
-## Повторная проверка 16 декабря
+## Repeat check, December 16
 
-На образе Ubuntu с SHA-256 `b1bec36953244a2ec7a9c36a0624194c54d385cf039e7f15497428c5cd001e44` проверены запуск с NTFS, установка рядом с ним и повторный вход в Xfce. Использовался виртуальный диск с контрольными файлами. Настоящая Windows, её загрузчик, BitLocker и запуск EXE из Windows в этот опыт не входили.
+On the Ubuntu image with SHA-256 `b1bec36953244a2ec7a9c36a0624194c54d385cf039e7f15497428c5cd001e44`, we tested starting from NTFS, installing next to it and logging in to Xfce again. A virtual disk with control files was used. Real Windows, its bootloader, BitLocker and starting the EXE from Windows were not part of this experiment.
 
-После установки с ISO графический вход удался в Hyprland, GNOME и Plasma. В GNOME блокировка экрана требовала GDM. В Plasma аварийно завершался light-locker. В Niri установка остановилась на 66 % из-за исчезновения файлов индекса APT. Для повторной проверки подготовлены изменения выбора дисплейного менеджера, автозапуска и отдельного кэша APT. В Sway проверены вход и запуск Thunar. Для появления панели и работы портала пришлось вручную импортировать переменные сеанса и запустить Waybar. В COSMIC вход и терминал работают, но были ошибки light-locker, EGL и расхождение обоев. В изолированных тестах установка пакетов Niri и GNOME прошла. Нужен повторный тест этих изменений на следующем ISO.
+After installing from the ISO, graphical login worked in Hyprland, GNOME and Plasma. In GNOME, screen locking required GDM. In Plasma, light-locker crashed. In Niri, installation stopped at 66 % because APT index files disappeared. Changes to display manager selection, autostart and a separate APT cache were prepared for a repeat check. In Sway, logging in and starting Thunar were checked. For the panel to appear and the portal to work, session variables had to be imported by hand and Waybar started. In COSMIC, login and the terminal work, but there were light-locker and EGL errors and mismatched wallpaper. In isolated tests, installing the Niri and GNOME packages passed. These changes need another test on the next ISO.
 
-На некоторых ВМ выключение Live после установки сопровождалось ошибками отключения /cdrom. Проверить завершение работы с подключённым и извлечённым носителем. Установка тестового обновления семи пакетов Ubuntu прошла в изолированном окружении с отдельными тестовыми ключами.
+On some VMs, shutting down Live after installation produced errors when detaching /cdrom. Test shutting down with the media attached and removed. Installing a test update of seven Ubuntu packages passed in an isolated environment with separate test keys.
 
-## Прогон qa45e
+## qa45e run
 
-Ubuntu ISO SHA-256 `d953f168ef97932dcc428e3696b92e2571d91615e96c1647c596ef030ae26df2`. Проверки в QEMU/KVM с UEFI и отдельными виртуальными дисками по 40 ГиБ.
+Ubuntu ISO SHA-256 `d953f168ef97932dcc428e3696b92e2571d91615e96c1647c596ef030ae26df2`. Checks in QEMU/KVM with UEFI and separate 40 GiB virtual disks.
 
-- Автономная установка Xfce с LUKS и Btrfs прошла, включая ввод пароля диска после FurrBoot, запуск X11 и штатное выключение. Корень на `/dev/mapper/cryptroot[/@]`, UUID LUKS совпадает с `crypttab`. Нет ошибок `dpkg --audit` и отказавших служб. При выходе из Live Casper сообщил об ошибке размонтирования /cdrom, после Enter завершился.
-- GNOME и Niri установились до `100.0 OK`. FurrBoot стартовал с обоих дисков.
-- В GNOME 50.1 автоматический вход через GDM открыл Wayland. Обои FurrOS видны. Нет отказавших системных и пользовательских служб. Вывод `dpkg --audit` пуст. Политика разрешает блокировку, фактическую разблокировку не проверяли.
-- Niri 26.04 запустился через SDDM без видимого рабочего стола на std VGA и virtio VGA без 3D. В журнале std VGA есть `software EGL renderers are skipped` и `no allocator available for device`. Также замечены два процесса Waybar и ошибка mako.service. Следующая проверка должна охватить доступность выбора Xfce без render-устройства и вход в Niri с 3D.
-- Обе установки показали предупреждения APT о правах на временные каталоги. Live Plasma заблокировалась по таймеру во время установки. Для перехода к загрузке с диска после завершения установки пришлось завершить Live через монитор QEMU.
-- В следующую сборку добавлены права для `_apt`, отключение автоблокировки только для Live и настройка обеих тем COSMIC. Проверить на новом ISO.
+- An offline Xfce installation with LUKS and Btrfs passed, including entering the disk password after FurrBoot, starting X11 and a normal shutdown. The root is on `/dev/mapper/cryptroot[/@]`, and the LUKS UUID matches `crypttab`. There were no `dpkg --audit` errors or failed services. When leaving Live, Casper reported an error unmounting /cdrom and finished after Enter was pressed.
+- GNOME and Niri installed to `100.0 OK`. FurrBoot started from both disks.
+- In GNOME 50.1, automatic login through GDM opened Wayland. The FurrOS wallpaper is visible. There are no failed system or user services. The `dpkg --audit` output is empty. The policy allows locking; actual unlocking was not tested.
+- Niri 26.04 started through SDDM without a visible desktop on std VGA and on virtio VGA without 3D. The std VGA log contains `software EGL renderers are skipped` and `no allocator available for device`. Two Waybar processes and a mako.service error were also noticed. The next check should cover whether Xfce can be selected without a render device, and logging in to Niri with 3D.
+- Both installations showed APT warnings about permissions on temporary directories. Live Plasma locked on a timer during installation. To move on to booting from disk after installation finished, Live had to be ended through the QEMU monitor.
+- The next build adds permissions for `_apt`, turns off automatic locking for Live only and sets up both COSMIC themes. Test this on a new ISO.
 
-## Сборка qa45f
+## qa45f build
 
-Ubuntu ISO SHA-256 `e3ccdb226fe5530a9985dcb488ad7e260984483d22ec3f6599eeac8038da592c`. После копирования образа с машины сборки хеш совпал. В SquashFS проверены настройки блокировки Live, права APT, условие автовхода Niri и поддержка обеих тем COSMIC. Все 18 тестов интерфейса и ресурсов прошли. Проверки установленных систем выше относятся к qa45e.
+Ubuntu ISO SHA-256 `e3ccdb226fe5530a9985dcb488ad7e260984483d22ec3f6599eeac8038da592c`. The hash matched after the image was copied from the build machine. In SquashFS we checked the Live locking settings, the APT permissions, the Niri autologin condition and support for both COSMIC themes. All 18 interface and resource tests passed. The installed system checks above refer to qa45e.
 
-## Сборка qa45g
+## qa45g build
 
-Ubuntu ISO SHA-256 `c33e81807aa094332aff491cf3440b4492a5b6da6746e16ea908256dd50652ce`. Для этого теста использовано окружение qa45f с пересобранным Rust-бэкендом и обновлённым ubuntu-target. SquashFS собран с уровнем zstd 10. Проверены тестовая подпись образа и хеш после копирования.
+Ubuntu ISO SHA-256 `c33e81807aa094332aff491cf3440b4492a5b6da6746e16ea908256dd50652ce`. This test used the qa45f environment with a rebuilt Rust backend and an updated ubuntu-target. SquashFS was built at zstd level 10. The test signature of the image and the hash after copying were checked.
 
-- VirtualBox, UEFI, VMSVGA с 3D, 5376 МиБ ОЗУ, новый диск 40 ГиБ. Установщик открылся в Live. Из терминала запущен бэкенд с Niri, Firefox, Btrfs, zram, сетью и автовходом. Установка завершилась на 100%. В NVRAM остались записи FurrBoot от двух предыдущих дисков. После отключения ISO загрузился установленный FurrBoot.
-- После входа без правок в госте открылись приветствие, «Школа Лапы» и Alacritty. Проверены один процесс Waybar, один mako, успешный niri validate, пустые списки сбоев systemd и dpkg --audit.
-- furros-update --check показал 18 обновлений и вернул код 0. Установка обновлений и откат не проверялись. Симуляция apt-get -s --no-remove install с дополнительными пакетами прошла. Flatpak в симуляцию не входит.
-- Пройдены 122 теста бэкенда, 16 тестов UI, 2 проверки ресурсов, 118 тестов Windows-загрузчика и ubuntu/test-update.sh. В обеих локальных сборках EXE (Preview и публичный канал) сверены SHA-256 самих файлов, два встроенных EFI-шаблона и три хеша ISO. Образы Arch взяты из qa45f. Публикация и релизное подписание не выполнялись.
+- VirtualBox, UEFI, VMSVGA with 3D, 5376 MiB of RAM, a new 40 GiB disk. The installer opened in Live. The backend was started from the terminal with Niri, Firefox, Btrfs, zram, a network and autologin. The installation finished at 100%. FurrBoot entries from the two previous disks remained in NVRAM. After the ISO was disconnected, the installed FurrBoot booted.
+- After logging in, with no changes in the guest, the welcome screen, Lapa's School and Alacritty opened. We checked for one Waybar process, one mako, a successful niri validate, and empty lists of systemd failures and dpkg --audit problems.
+- furros-update --check showed 18 updates and returned code 0. Installing the updates and rolling back were not tested. The simulation apt-get -s --no-remove install with additional packages passed. Flatpak is not part of the simulation.
+- 122 backend tests, 16 UI tests, 2 resource checks, 118 Windows downloader tests and ubuntu/test-update.sh passed. In both local EXE builds (Preview and public channel), the SHA-256 of the files themselves, two embedded EFI templates and three ISO hashes were compared. The Arch images were taken from qa45f. Publishing and release signing were not done.
 
-## Проверка обновления и снимков на qa45g
+## Checking updates and snapshots on qa45g
 
-В LXQt с Openbox проверена установка всех наборов приложений. После ошибки HTTP 404 на одном зеркале APT повторный тест выполнен с исправленным обработчиком зеркал. После готовности DNS службу установки Flatpak запустили повторно. Установлены Steam, Telegram, Discord, Flatseal, Warehouse и VS Code. В qa45h добавлено ожидание DNS.
+Installing all the app sets was tested in LXQt with Openbox. After an HTTP 404 error on one APT mirror, the test was repeated with a fixed mirror handler. Once DNS was ready, the Flatpak installation service was started again. Steam, Telegram, Discord, Flatseal, Warehouse and VS Code were installed. Waiting for DNS was added in qa45h.
 
-Команда `furros-update` обновила 15 пакетов без удалений. Проверены восстановление контрольного файла через Snapper и загрузка снимка до обновления из FurrBoot. Корневой раздел снимка доступен только для чтения. После обычной перезагрузки корень снова смонтирован из `@`, сохранены шесть приложений Flatpak. Проверки `dpkg --audit` и `systemctl --failed` ошибок не показали.
+The `furros-update` command updated 15 packages without removing any. We tested restoring a control file with Snapper and booting the pre-update snapshot from FurrBoot. The snapshot's root partition is read-only. After a regular reboot, the root is mounted from `@` again and the six Flatpak apps are preserved. `dpkg --audit` and `systemctl --failed` showed no errors.
 
-## Сборка qa45h
+## qa45h build
 
-Ubuntu ISO SHA-256 `9ca5ddeb2900c64fd2bc1d7827f460f45d53985c4b64b74451c709f76ae002fe`. Обновлены скрипты установки из предыдущей сборки и пересобраны семь DEB. Подпись ISO проверена на сервере. В Arch проверены подписи всех 11 пакетов репозитория и соответствие SHA-256 обоим индексам. На трёх зеркалах проверена база версии 4.5.
+Ubuntu ISO SHA-256 `9ca5ddeb2900c64fd2bc1d7827f460f45d53985c4b64b74451c709f76ae002fe`. The installation scripts from the previous build were updated and seven DEBs were rebuilt. The ISO signature was checked on the server. For Arch, the signatures of all 11 repository packages and their SHA-256 match with both indexes were checked. The version 4.5 database was checked on three mirrors.
 
-## Проверки финальных ISO 17 декабря
+## Checks of the final ISOs, December 17
 
-- Ubuntu без сети, QEMU/KVM, UEFI, Xfce и Btrfs на новом диске 40 ГиБ. Rust-бэкенд завершил установку. Без ISO загрузились FurrBoot и SDDM. Проверены тип корня, наличие Xfce, furros-update и пустой отчёт dpkg --audit.
-- Ubuntu без сети, VirtualBox, GPT 48 ГиБ, EFI 100 МиБ, NTFS 8 ГиБ и свободная область. При 6272 МиБ ОЗУ загрузка Live остановилась до установки с предупреждением. При 7424 МиБ EFI-шаблон запустил Live с NTFS, после копирования в память исходный том был размонтирован. Интерфейс открылся, установка из терминала через Rust-бэкенд в режиме alongside дошла до 100%. Сохранены идентификаторы разделов, размер NTFS, контрольный файл и SHA-256 исходного ISO. После перезагрузки FurrBoot открыл Xfce и приветствие.
-- Arch Offline без сети, QEMU/KVM, UEFI и Btrfs. Установка в свободной области рядом с виртуальным NTFS. Сохранены контрольные файлы EFI и NTFS, размеры и идентификаторы системных разделов. После загрузки с диска проверены SDDM, Firefox и Xfce.
-- Windows Downloader прошёл 119 тестов и проверку запуска с --help. Проверены размеры и SHA-256 образов в EXE, оба EFI-шаблона и сборка трёх подписанных ISO из 14 частей. 25 проверок упаковки и выпуска прошли.
-- Это тесты с синтетическим NTFS. Настоящие Windows, BitLocker, изменение записей из Windows и возврат в Windows не проверялись. Тесты наборов приложений и всех графических окружений проводились на предыдущих итерациях 4.5. В финальном образе Ubuntu повторно проверен Xfce.
+- Ubuntu without a network, QEMU/KVM, UEFI, Xfce and Btrfs on a new 40 GiB disk. The Rust backend completed the installation. FurrBoot and SDDM booted without the ISO. We checked the root type, that Xfce and furros-update are present, and an empty dpkg --audit report.
+- Ubuntu without a network, VirtualBox, 48 GiB GPT, 100 MiB EFI, 8 GiB NTFS and a free area. With 6272 MiB of RAM, Live stopped with a warning before installation. With 7424 MiB, the EFI template started Live from NTFS, and the source volume was unmounted after copying to memory. The interface opened, and installation from the terminal through the Rust backend in alongside mode reached 100%. The partition identifiers, NTFS size, control file and SHA-256 of the source ISO were preserved. After rebooting, FurrBoot opened Xfce and the welcome screen.
+- Arch Offline without a network, QEMU/KVM, UEFI and Btrfs. Installed in a free area next to a virtual NTFS. The EFI and NTFS control files and the sizes and identifiers of the system partitions were preserved. After booting from disk, SDDM, Firefox and Xfce were checked.
+- Windows Downloader passed 119 tests and a check of starting with --help. We checked the sizes and SHA-256 of the images in the EXE, both EFI templates and assembling three signed ISOs from 14 parts. 25 packaging and release checks passed.
+- These are tests with synthetic NTFS. Real Windows, BitLocker, changing entries from Windows and returning to Windows were not tested. The app sets and all the graphical desktops were tested on earlier 4.5 iterations. Xfce was tested again in the final Ubuntu image.
 
-Код загрузчика на сервере получил Ubuntu через три адреса зеркал с локальным разрешением имён на HTTPS-сервер. Проверены хеши частей и всего ISO. Внешний доступ через прокси ноутбука нестабилен.
+The downloader code on the server fetched Ubuntu from three mirror addresses, with names resolved locally to an HTTPS server. The hashes of the parts and of the whole ISO were checked. External access through the laptop's proxy is unstable.
 
-Arch Lite на новом виртуальном диске с сетью установил Xfce. Проверены загрузка без ISO, SDDM и тип корневой ФС. При получении 665 пакетов счётчик долго оставался на нуле, затем перешёл к полному числу пакетов.
+Arch Lite installed Xfce on a new virtual disk with a network. Booting without the ISO, SDDM and the root file system type were checked. While fetching 665 packages, the counter stayed at zero for a long time, then jumped to the full number of packages.

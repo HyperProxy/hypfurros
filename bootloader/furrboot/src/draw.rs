@@ -129,7 +129,7 @@ pub fn keycap(cv: &mut Canvas, f: &mut Fonts, th: &Theme, x: f32, y: f32, key: &
     w
 }
 
-/// Small coloured label ("ОБНОВЛЕНИЕ", "ПО УМОЛЧАНИЮ").
+/// Small coloured label ("UPDATE", "DEFAULT").
 pub fn tag(cv: &mut Canvas, f: &mut Fonts, th: &Theme, x_right: f32, cy: f32, s: &str, col: Rgba, size: f32) -> f32 {
     let up = s;
     let w = f.width(cv, Face::N900, size, up) + 22.0;
